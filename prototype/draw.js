@@ -408,48 +408,54 @@ function drawAim(){
 
 function drawMeter(){
   const m=L.meter,gh=goodHalf(),ph=perfHalf();
-  // 外框槽
+  const inPerf=Math.abs(meter.pos-meter.target)<=ph;
+  const inGood=Math.abs(meter.pos-meter.target)<=gh;
+  // 外框槽（进入完美区时金色高亮发光）
+  ctx.save();
+  if(inPerf&&scene==='play'){ctx.shadowColor='#ffe600';ctx.shadowBlur=16;}
   rr(m.x-4,m.y-4,m.w+8,m.h+8,16);
-  ctx.fillStyle='rgba(12,14,38,.82)';ctx.fill();
-  ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke();
-  // 内槽底
+  ctx.fillStyle='rgba(10,12,32,.9)';ctx.fill();
+  ctx.lineWidth=inPerf?3:2.5;ctx.strokeStyle=inPerf?'#ffe600':'rgba(255,255,255,.5)';ctx.stroke();
+  ctx.restore();
+  // 内槽底 + 暗红微提示外侧区
   rr(m.x,m.y,m.w,m.h,12);
-  ctx.fillStyle='#222752';ctx.fill();
+  ctx.fillStyle='#0f1229';ctx.fill();
   ctx.save();ctx.clip();
-  // 进球发光区（青蓝）
+  ctx.fillStyle='rgba(255,70,95,.16)';ctx.fillRect(m.x,m.y,m.w,m.h);
+  // 进球发光区（高饱和亮青蓝 + 清晰白边刻度）
   const gx=m.x+(meter.target-gh)*m.w,gw=gh*2*m.w;
-  const gg=ctx.createLinearGradient(gx,0,gx+gw,0);
-  gg.addColorStop(0,'rgba(45,212,255,.25)');gg.addColorStop(.5,'rgba(75,235,255,.78)');gg.addColorStop(1,'rgba(45,212,255,.25)');
-  ctx.fillStyle=gg;ctx.fillRect(gx,m.y,gw,m.h);
-  // 完美核心发光区（金黄）
+  ctx.fillStyle='rgba(0,229,255,.88)';ctx.fillRect(gx,m.y,gw,m.h);
+  ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(gx,m.y,gw,m.h*.32);
+  ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(gx,m.y,2,m.h);ctx.fillRect(gx+gw-2,m.y,2,m.h);
+  // 完美核心发光区（耀眼亮金 + 白色高光 + 清晰白边）
   const px=m.x+(meter.target-ph)*m.w,pw=ph*2*m.w;
-  const pg=ctx.createLinearGradient(px,0,px+pw,0);
-  pg.addColorStop(0,'rgba(255,205,40,.5)');pg.addColorStop(.5,'#ffe869');pg.addColorStop(1,'rgba(255,205,40,.5)');
-  ctx.fillStyle=pg;ctx.fillRect(px,m.y,pw,m.h);
-  // 中心光圈刻度线
+  ctx.fillStyle='#ffe600';ctx.fillRect(px,m.y,pw,m.h);
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(px,m.y,pw,m.h*.35);
+  ctx.fillStyle='#fff';ctx.fillRect(px,m.y,2,m.h);ctx.fillRect(px+pw-2,m.y,2,m.h);
+  // 中心靶心亮白竖标
   const tx=m.x+meter.target*m.w;
-  ctx.fillStyle='#fff';ctx.fillRect(tx-1.5,m.y,3,m.h);
+  ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(tx-1.5,m.y,3,m.h);
   ctx.restore();
   // 命中闪光印记
   if(meter.flashT>0){
     const fx=m.x+meter.flashPos*m.w,a=clamp(meter.flashT/.28);
-    const fc=meter.flashType==='perfect'?'#ffd23f':(meter.flashType==='good'?'#5ff2ff':'#ff5a6e');
-    ctx.fillStyle=fc;ctx.globalAlpha=a;rr(fx-4,m.y-6,8,m.h+12,4);ctx.fill();ctx.globalAlpha=1;
+    const fc=meter.flashType==='perfect'?'#ffe600':(meter.flashType==='good'?'#00e5ff':'#ff4d6d');
+    ctx.fillStyle=fc;ctx.globalAlpha=a;rr(fx-5,m.y-6,10,m.h+12,5);ctx.fill();ctx.globalAlpha=1;
   }
-  // 扫动指针
+  // 高辨识度扫动指针（加粗 11px + 上下突出三角）
   const ptrX=m.x+meter.pos*m.w;
-  const inPerf=Math.abs(meter.pos-meter.target)<=ph;
-  const inGood=Math.abs(meter.pos-meter.target)<=gh;
-  const pc=inPerf?'#ffd23f':(inGood?'#5ff2ff':'#fff');
+  const pc=inPerf?'#ffe600':(inGood?'#00e5ff':'#ffffff');
   ctx.save();
-  ctx.shadowColor=pc;ctx.shadowBlur=inGood?14:6;
-  rr(ptrX-4.5,m.y-5,9,m.h+10,4.5);ctx.fillStyle=pc;ctx.fill();
-  ctx.lineWidth=2;ctx.strokeStyle='#151636';ctx.stroke();
+  ctx.shadowColor=pc;ctx.shadowBlur=inGood?16:8;
+  rr(ptrX-5.5,m.y-5,11,m.h+10,5);ctx.fillStyle='#ffffff';ctx.fill();
+  ctx.lineWidth=2.5;ctx.strokeStyle='#101230';ctx.stroke();
+  rr(ptrX-3,m.y-2,6,m.h+4,3);ctx.fillStyle=pc;ctx.fill();
+  ctx.fillStyle=pc;
+  ctx.beginPath();ctx.moveTo(ptrX-6,m.y-9);ctx.lineTo(ptrX+6,m.y-9);ctx.lineTo(ptrX,m.y-3);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(ptrX-6,m.y+m.h+9);ctx.lineTo(ptrX+6,m.y+m.h+9);ctx.lineTo(ptrX,m.y+m.h+3);ctx.closePath();ctx.fill();
   ctx.restore();
-  // 靶心三角标签
-  const tx2=m.x+meter.target*m.w;
-  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(tx2-6,m.y-8);ctx.lineTo(tx2+6,m.y-8);ctx.lineTo(tx2,m.y-1);ctx.closePath();ctx.fill();
-  txt('踩准金区投篮!',m.x+m.w/2,m.y-14,12,'rgba(255,255,255,.85)',{stroke:'rgba(0,0,0,.55)',sw:3});
+  // 中心小星点视觉引导
+  txt('★',tx,m.y+m.h/2,12,'rgba(160,70,0,.75)');
 }
 
 function drawControls(){
@@ -467,7 +473,7 @@ function drawControls(){
       txt(notes[i],k.x+k.w/2,k.y+oy+k.h*.74,15,sel?'#5a3400':'#666');
     });
   }else{
-    txt('单指点击屏幕任意空处也可投篮',16,LH-46-L.safeB,13,'rgba(255,255,255,.82)',{align:'left',stroke:'rgba(0,0,0,.45)',sw:3});
+    txt('单指点击屏幕任意空处也可投篮',16,L.shoot.y,13,'rgba(255,255,255,.82)',{align:'left',stroke:'rgba(0,0,0,.45)',sw:3});
   }
   drawMeter();
   // 大号立体篮球街机投篮按钮
@@ -484,7 +490,7 @@ function drawControls(){
 }
 
 function drawHUD(){
-  const t=L.safeT+10;
+  const t=L.hudTop;
   // 斜切街头计分牌
   skewPanel(14,t,134,54,-8);
   ctx.fillStyle='rgba(14,17,46,.78)';ctx.fill();

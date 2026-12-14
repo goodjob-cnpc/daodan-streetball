@@ -16,8 +16,8 @@ const pick=arr=>arr[Math.random()*arr.length|0];
 
 const DURATION=60;
 const STARS={easy:[40,85,130],challenge:[35,75,115]};
-const goodHalf=()=>mode==='easy'?0.21:0.18;
-const perfHalf=()=>mode==='easy'?0.09:0.07;
+const goodHalf=()=>mode==='easy'?0.24:0.22;
+const perfHalf=()=>mode==='easy'?0.11:0.095;
 
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2.5);
@@ -33,27 +33,20 @@ function layout(){
   L.safeT=(parseFloat(cs.paddingTop)||0)/S;
   L.safeB=(parseFloat(cs.paddingBottom)||0)/S;
   L.cx=LW/2;
-  L.hoopY=Math.max(152,LH*0.22)+L.safeT*0.4;
+  const mw=Math.min(340,LW-32);
+  L.meter={x:L.cx-mw/2,y:L.safeT+12,w:mw,h:30};
+  L.hudTop=L.meter.y+L.meter.h+14;
+  L.hoopY=Math.max(L.hudTop+122,LH*0.255);
   L.rimY=L.hoopY+18;
   L.wallY=L.hoopY+70;
   L.base=L.hoopY+118;
   L.laneGap=Math.min(118,LW*0.28);
   L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
-  const wide=LW>=520;
-  const ctrlTop=wide?LH-122-L.safeB:LH-160-L.safeB;
-  L.playerY=Math.min(ctrlTop-30,Math.max(L.base+165,LH*0.62));
+  const bottomPad=Math.max(78,56+L.safeB);
   const kw=62,kh=84,gap=8,x0=14;
-  L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-20-L.safeB,w:kw,h:kh}));
-  L.shoot={x:LW-74,y:LH-66-L.safeB,r:36};
-  if(wide){
-    const leftEnd=x0+3*kw+2*gap+14;
-    const rightStart=L.shoot.x-L.shoot.r-16;
-    const mw=Math.min(340,rightStart-leftEnd);
-    L.meter={x:(leftEnd+rightStart-mw)/2,y:LH-78-L.safeB,w:mw,h:28};
-  }else{
-    const mw=Math.min(300,LW-36);
-    L.meter={x:L.cx-mw/2,y:LH-146-L.safeB,w:mw,h:26};
-  }
+  L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-bottomPad,w:kw,h:kh}));
+  L.shoot={x:LW-74,y:LH-bottomPad-kh/2,r:40};
+  L.playerY=Math.min(L.keys[0].y-54,Math.max(L.base+160,LH*0.64));
   if(typeof hoopMoveT!=='undefined'&&hoopMoveT<0)hoopX=L.lanes[hoopLane];
 }
 
@@ -232,7 +225,7 @@ function shoot(){
   else{result=j;kind=j==='perfect'?'swish':'rimIn';}
 
   const jt={perfect:['完美!','#ffd23f'],good:['进球','#5ff2ff'],miss:['MISS','#ff6b6b']}[j];
-  pop(jt[0],L.meter.x+meter.pos*L.meter.w,L.meter.y-28,{color:jt[1],size:20,life:.55,stroke:'#000'});
+  pop(jt[0],L.meter.x+meter.pos*L.meter.w,L.meter.y+L.meter.h+20,{color:jt[1],size:20,life:.55,stroke:'#000'});
 
   player.shotT=.32;
   const side=Math.random()<.5?-1:1,tx=L.lanes[lane];
@@ -289,7 +282,7 @@ function updateMeter(dt){
   if(meter.flashT>0)meter.flashT=Math.max(0,meter.flashT-dt);
   if(meter.cool>0){meter.cool=Math.max(0,meter.cool-dt);return;}
   const d=diff();
-  const dur=mode==='easy'?lerp(1.45,1.15,d):lerp(1.30,0.92,d);
+  const dur=mode==='easy'?lerp(1.60,1.28,d):lerp(1.45,1.08,d);
   meter.pos+=meter.dir*(dt/dur);
   if(meter.pos>=1){meter.pos=2-meter.pos;meter.dir=-1;}
   else if(meter.pos<=0){meter.pos=-meter.pos;meter.dir=1;}
