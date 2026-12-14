@@ -6,7 +6,7 @@ const probe=document.createElement('div');
 probe.style.cssText='position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
 document.body.appendChild(probe);
 
-let DPR=1,CW=0,CH=0,S=1,LW=390,LH=760;
+let DPR=1,CW=0,CH=0,S=1,SX=0,SY=0,LW=390,LH=760;
 const L={};
 const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -20,8 +20,9 @@ const STARS={easy:[40,85,130],challenge:[35,75,115]};
 const goodHalf=()=>mode==='easy'?0.24:0.22;
 const perfHalf=()=>mode==='easy'?0.11:0.095;
 
-// 预加载日漫主角特写图（加载失败或未就绪时优雅降级为 Canvas 绘制）
+// 预加载手绘日漫特写图 + 抠好透明底的精灵素材
 const PORTRAITS={};
+const SPRITES={};
 if(typeof Image!=='undefined'){
   ['happy','fire','cry'].forEach(k=>{
     const img=new Image();
@@ -29,6 +30,40 @@ if(typeof Image!=='undefined'){
     img.src=`assets/portrait_${k}.jpg`;
     PORTRAITS[k]=img;
   });
+  [
+    ['court_bg','assets/court_bg.jpg'],
+    ['player_hold','assets/player_hold.png'],
+    ['player_shoot','assets/player_shoot.png'],
+    ['player_cheer','assets/player_cheer.png'],
+    ['player_cry','assets/player_cry.png'],
+    ['raccoon_idle','assets/raccoon_idle.png'],
+    ['raccoon_push','assets/raccoon_push.png'],
+    ['raccoon_angry','assets/raccoon_angry.png'],
+    ['raccoon_laugh','assets/raccoon_laugh.png'],
+    ['prop_hoop','assets/prop_hoop.png'],
+    ['prop_fireball','assets/prop_fireball.png'],
+    ['prop_rocket','assets/prop_rocket.png'],
+    ['prop_trophy','assets/prop_trophy.png']
+  ].forEach(([k,src])=>{
+    const img=new Image();
+    img.onload=()=>{img._ready=true;};
+    img.src=src;
+    SPRITES[k]=img;
+  });
+}
+
+// 手机 9:16 / iPad 4:3 画幅切换（默认随设备初选，可随时手动切换）
+let viewMode='phone';
+try{
+  const saved=localStorage.getItem('ddb_view_mode');
+  if(saved==='phone'||saved==='ipad')viewMode=saved;
+  else if(typeof window!=='undefined'&&window.innerWidth>=720&&window.innerWidth/Math.max(1,window.innerHeight)>=1.05)viewMode='ipad';
+}catch(e){}
+
+function toggleViewMode(){
+  viewMode=viewMode==='phone'?'ipad':'phone';
+  try{localStorage.setItem('ddb_view_mode',viewMode);}catch(e){}
+  resize();
 }
 
 function resize(){
@@ -36,29 +71,69 @@ function resize(){
   CW=window.innerWidth;CH=window.innerHeight;
   cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);
   cv.style.width=CW+'px';cv.style.height=CH+'px';
-  S=Math.min(CW/390,CH/760);LW=CW/S;LH=CH/S;
+  if(viewMode==='ipad'){
+    LW=840;LH=630;
+    S=Math.min(CW/LW,CH/LH);
+    SX=(CW-LW*S)/2;SY=(CH-LH*S)/2;
+  }else{
+    if(CW/Math.max(1,CH)<=0.72){
+      S=Math.min(CW/390,CH/760);
+      LW=CW/S;LH=CH/S;SX=0;SY=0;
+    }else{
+      LW=390;LH=720;
+      S=Math.min(CW/LW,CH/LH);
+      SX=(CW-LW*S)/2;SY=(CH-LH*S)/2;
+    }
+  }
   layout();
 }
 
 function layout(){
   const cs=getComputedStyle(probe);
-  L.safeT=(parseFloat(cs.paddingTop)||0)/S;
-  L.safeB=(parseFloat(cs.paddingBottom)||0)/S;
+  const rawSafeT=(parseFloat(cs.paddingTop)||0)/S;
+  const rawSafeB=(parseFloat(cs.paddingBottom)||0)/S;
+  L.safeT=(SY>8)?0:rawSafeT;
+  L.safeB=(SY>8)?0:rawSafeB;
   L.cx=LW/2;
   const mw=Math.min(340,LW-32);
   L.meter={x:L.cx-mw/2,y:L.safeT+12,w:mw,h:30};
-  L.hudTop=L.meter.y+L.meter.h+14;
-  L.hoopY=Math.max(L.hudTop+122,LH*0.255);
-  L.rimY=L.hoopY+18;
-  L.wallY=L.hoopY+70;
-  L.base=L.hoopY+118;
-  L.laneGap=Math.min(118,LW*0.28);
-  L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
-  const bottomPad=Math.max(78,56+L.safeB);
-  const kw=62,kh=84,gap=8,x0=14;
-  L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-bottomPad,w:kw,h:kh}));
-  L.shoot={x:LW-74,y:LH-bottomPad-kh/2,r:40};
-  L.playerY=Math.min(L.keys[0].y-54,Math.max(L.base+160,LH*0.64));
+  L.hudTop=L.meter.y+L.meter.h+12;
+
+  if(viewMode==='ipad'){
+    const bgH=LH,bgW=bgH*(4/3),bgX=(LW-bgW)/2,bgY=-36;
+    L.bg={x:bgX,y:bgY,w:bgW,h:bgH};
+    L.wallY=bgY+bgH*0.69;
+    L.base=L.wallY+4;
+    L.hoopH=198;
+    L.hoopTop=L.base+12-L.hoopH;
+    L.hoopY=L.hoopTop+30;
+    L.rimY=L.hoopTop+L.hoopH*(136/426);
+    L.laneGap=175;
+    L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
+    L.playerY=492;
+    const bottomPad=Math.max(22,L.safeB+16);
+    const kw=64,kh=78,gap=8,x0=24;
+    L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-bottomPad,w:kw,h:kh}));
+    L.shoot={x:LW-78,y:LH-bottomPad-kh/2,r:40};
+    L.viewBtn={x:LW-128,y:L.safeT+12,w:112,h:28};
+  }else{
+    const bgH=590,bgW=bgH*(4/3),bgX=(LW-bgW)/2,bgY=370-bgH*0.69;
+    L.bg={x:bgX,y:bgY,w:bgW,h:bgH};
+    L.wallY=370;
+    L.base=374;
+    L.hoopH=196;
+    L.hoopTop=L.base+12-L.hoopH;
+    L.hoopY=L.hoopTop+30;
+    L.rimY=L.hoopTop+L.hoopH*(136/426);
+    L.laneGap=Math.min(115,LW*0.28);
+    L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
+    const bottomPad=Math.max(74,54+L.safeB);
+    const kw=62,kh=80,gap=8,x0=14;
+    L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-bottomPad,w:kw,h:kh}));
+    L.shoot={x:LW-70,y:LH-bottomPad-kh/2,r:39};
+    L.playerY=Math.min(L.keys[0].y-24,522);
+    L.viewBtn={x:LW-122,y:L.hudTop+54,w:110,h:26};
+  }
   if(typeof hoopMoveT!=='undefined'&&hoopMoveT<0)hoopX=L.lanes[hoopLane];
 }
 
@@ -203,12 +278,12 @@ function shoot(){
   const jt={perfect:['完美!','#ffd23f'],good:['进球','#5ff2ff'],miss:['MISS','#ff6b6b']}[j];
   pop(jt[0],L.meter.x+meter.pos*L.meter.w,L.meter.y+L.meter.h+20,{color:jt[1],size:20,life:.55,stroke:'#000'});
 
-  player.shotT=.35;
+  player.shotT=.38;
   const side=Math.random()<.5?-1:1,tx=L.lanes[lane];
   let x1=tx;const y1=L.rimY-6;
   if(kind==='rimIn')x1=tx+side*11;
   if(kind==='rimOut')x1=tx+side*19;
-  const hx=L.cx+(facing-1)*8,hy=L.playerY-140;
+  const hx=L.cx+(facing-1)*10,hy=L.playerY-135;
   balls.push({x0:hx,y0:hy,x1,y1,x:hx,y:hy,r:15,t:0,dur:.56,arc:135,phase:'fly',kind,result,
     why:j==='miss'?'timing':(!dirOK?'dir':''),side,lane,rot:0,alpha:1,resolved:false,fire:st.fire,bounces:0,pt:0,vx:0,vy:0,floor:0});
   st.shots++;SFX.shoot();vib(8);
@@ -407,11 +482,9 @@ function update(dt){
 function onDown(e){
   e.preventDefault();ac();
   if(curtain.phase!=='none')return;
-  const x=e.clientX/S,y=e.clientY/S;
-  if(scene==='menu'||scene==='end'){
-    for(const b of uiBtns){if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){SFX.tap();b.act();return;}}
-    return;
-  }
+  const x=(e.clientX-SX)/S,y=(e.clientY-SY)/S;
+  for(const b of uiBtns){if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){SFX.tap();b.act();return;}}
+  if(scene==='menu'||scene==='end')return;
   if(scene!=='play'&&scene!=='intro')return;
   if(mode==='challenge'){
     for(let i=0;i<3;i++){const k=L.keys[i];
