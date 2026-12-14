@@ -15,9 +15,21 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=arr=>arr[Math.random()*arr.length|0];
 
 const DURATION=60;
+const SHOOT_COOLDOWN=0.85; // 投篮按钮独立冷却（防连点）
 const STARS={easy:[40,85,130],challenge:[35,75,115]};
 const goodHalf=()=>mode==='easy'?0.24:0.22;
 const perfHalf=()=>mode==='easy'?0.11:0.095;
+
+// 预加载日漫主角特写图（加载失败或未就绪时优雅降级为 Canvas 绘制）
+const PORTRAITS={};
+if(typeof Image!=='undefined'){
+  ['happy','fire','cry'].forEach(k=>{
+    const img=new Image();
+    img.onload=()=>{img._ready=true;};
+    img.src=`assets/portrait_${k}.jpg`;
+    PORTRAITS[k]=img;
+  });
+}
 
 function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2.5);
@@ -49,57 +61,6 @@ function layout(){
   L.playerY=Math.min(L.keys[0].y-54,Math.max(L.base+160,LH*0.64));
   if(typeof hoopMoveT!=='undefined'&&hoopMoveT<0)hoopX=L.lanes[hoopLane];
 }
-
-// ================== WebAudio 合成音效 ==================
-let AC=null,muted=false;
-function ac(){
-  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-  if(AC&&AC.state==='suspended')AC.resume();
-  return AC;
-}
-function tone(f,dur,type='sine',vol=.2,when=0,slide=0){
-  if(!AC||muted)return;
-  const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();
-  o.type=type;o.frequency.setValueAtTime(f,t);
-  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+dur);
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  o.connect(g).connect(AC.destination);o.start(t);o.stop(t+dur+.03);
-}
-let noiseBuf=null;
-function noise(dur,vol=.2,freq=3000,when=0){
-  if(!AC||muted)return;
-  if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
-  const t=AC.currentTime+when,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
-  s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;f.Q.value=.8;
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-  s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+dur+.03);
-}
-const SFX={
-  tap(){tone(880,.05,'square',.05)},
-  key(i){tone([523,659,784][i],.18,'triangle',.16)},
-  shoot(){noise(.12,.12,1200)},
-  perfect(){noise(.28,.3,5000);[1047,1319,1568,2093].forEach((f,i)=>tone(f,.2,'triangle',.13,.04+i*.06))},
-  swish(){noise(.22,.22,4500);tone(784,.16,'triangle',.12,.05)},
-  rim(){tone(330,.09,'square',.12);tone(250,.14,'square',.08,.07)},
-  miss(){tone(330,.35,'sawtooth',.09,0,-200)},
-  bounce(){tone(140,.08,'sine',.18)},
-  tele(){tone(420,.14,'sine',.15,0,380);tone(560,.16,'sine',.12,.15,-260)},
-  count(){tone(660,.14,'sine',.22)},
-  go(){tone(1320,.45,'sine',.25);tone(990,.45,'sine',.12)},
-  buzzer(){tone(160,.9,'sawtooth',.2);tone(163,.9,'square',.08)},
-  fire(){noise(.6,.3,700);tone(200,.6,'sawtooth',.1,0,700)},
-  fever(){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.22,'square',.07,i*.07))},
-  kick(){tone(120,.14,'sine',.26,0,-70)},
-  hat(w){noise(.04,.04,9000,w)},
-  curtainClose(){noise(.35,.16,800);tone(240,.22,'triangle',.12,.18,-90)},
-  curtainOpen(){noise(.4,.18,1600);tone(360,.24,'triangle',.12,.05,220)},
-  sadEnd(){[392,370,349,330].forEach((f,i)=>tone(f,.32,'sawtooth',.1,i*.28,i===3?-120:0))},
-  winEnd(){[523,659,784,1047].forEach((f,i)=>tone(f,.26,'triangle',.15,i*.11));noise(.5,.14,4200,.25)},
-  champStart(){[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.22,'triangle',.16,i*.08));noise(.7,.18,4500,.2)},
-  rocketLaunch(){noise(1.8,.35,220);tone(110,1.6,'sawtooth',.16,0,280);tone(75,1.6,'sine',.24,0,60)},
-  firework(){noise(.22,.22,3800);tone(rand(750,1300),.14,'sine',.1,.03,-400)}
-};
-function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 
 // ================== 本地排行榜 ==================
 const LB_DEFAULTS={
@@ -141,16 +102,22 @@ function recordScore(m,sc){
 let scene='menu',mode='challenge',time=0,playTime=0;
 let facing=1,hoopLane=1,hoopFromLane=1,hoopX=0,hoopFrom=0,hoopTo=0,hoopMoveT=-1;
 const prank={state:'idle',timer:0,next:6,target:1,mood:'smirk',moodT:0,say:'',sayT:0,moveDur:.5};
-const meter={pos:.5,dir:1,target:.5,cool:0,flashT:0,flashPos:.5,flashType:''};
+const meter={pos:.1,dir:1,target:.5,pause:0,flashT:0,flashPos:.5,flashType:''};
+let shootCool=0,shootBlockedT=0,shootReadyFlash=0;
 const curtain={phase:'none',t:0,label:'',cb:null};
+let cutIn={imgKey:'happy',t:0,dur:0,text:''};
 let balls=[],parts=[],pops=[],uiBtns=[];
 let st={score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,shots:0,pStreak:0,fire:false};
-let shake=0,feverT=0,beatAcc=0,beatN=0,beatPulse=0,lastCount=-1,netT=0;
+let shake=0,feverT=0,beatPulse=0,lastCount=-1,netT=0;
 let showLB=false,lbTab='challenge';
 let endInfo={rank:0,ts:0,outcome:'fail',rocketLaunched:false,fwTimer:0};
 const player={enter:0,shotT:0,cheerT:0,sadT:0};
 
 const diff=()=>clamp(playTime/DURATION);
+
+function triggerCutIn(imgKey,text,dur=1.2){
+  cutIn={imgKey,text,t:0,dur};
+}
 
 function startTransition(label,cb){
   if(curtain.phase!=='none')return;
@@ -163,15 +130,17 @@ function startGame(m){
   mode=m;scene='intro';time=0;playTime=0;
   facing=1;hoopLane=1;hoopFromLane=1;hoopMoveT=-1;hoopX=L.lanes[1];
   Object.assign(prank,{state:'idle',next:6,mood:'smirk',moodT:0,say:'嘿嘿，准备接招吧！',sayT:2.8});
-  Object.assign(meter,{pos:.1,dir:1,target:.5,cool:0,flashT:0,flashPos:.5,flashType:''});
+  Object.assign(meter,{pos:.1,dir:1,target:.5,pause:0,flashT:0,flashPos:.5,flashType:''});
+  shootCool=0;shootBlockedT=0;shootReadyFlash=0;
+  cutIn={imgKey:'happy',t:0,dur:0,text:''};
   balls=[];parts=[];pops=[];
   st={score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,shots:0,pStreak:0,fire:false};
   player.enter=0;player.shotT=player.cheerT=player.sadT=0;
-  lastCount=-1;feverT=0;beatAcc=0;beatN=0;netT=0;
+  lastCount=-1;feverT=0;netT=0;BGM.reset();
 }
 
 function finish(){
-  scene='end';time=0;
+  scene='end';time=0;shootCool=0;
   const res=recordScore(mode,st.score);
   const outcome=res.rank===1?'champ':(res.rank>=2?'win':'fail');
   endInfo={rank:res.rank,ts:res.ts,outcome,rocketLaunched:false,fwTimer:0};
@@ -195,7 +164,7 @@ function flame(b){
   parts.push({x:b.x+rand(-4,4),y:b.y+rand(-4,4),vx:rand(-25,25),vy:rand(-50,-10),g:-60,life:.35,t:0,c:pick(['#ff8a00','#ffd23f','#ff3d00']),s:rand(4,8)*(b.r/15),shrink:true});
 }
 
-// ================== 方向与力度条判定 ==================
+// ================== 方向与力度条判定（含冷却防连点） ==================
 function isDirMatch(){
   if(mode==='easy')return true;
   if(hoopMoveT<0)return facing===hoopLane;
@@ -212,10 +181,17 @@ function setFacing(i){
 }
 
 function shoot(){
-  if(scene!=='play'||meter.cool>0)return;
+  if(scene!=='play')return;
+  if(shootCool>0){
+    SFX.coolBlocked();
+    shootBlockedT=0.16;
+    vib(4);
+    return;
+  }
   const d=Math.abs(meter.pos-meter.target);
   const j=d<=perfHalf()?'perfect':(d<=goodHalf()?'good':'miss');
-  meter.flashT=0.28;meter.flashPos=meter.pos;meter.flashType=j;meter.cool=0.28;
+  shootCool=SHOOT_COOLDOWN;
+  meter.pause=0.22;meter.flashT=0.28;meter.flashPos=meter.pos;meter.flashType=j;
 
   const lane=mode==='easy'?1:facing;
   const dirOK=isDirMatch();
@@ -227,13 +203,13 @@ function shoot(){
   const jt={perfect:['完美!','#ffd23f'],good:['进球','#5ff2ff'],miss:['MISS','#ff6b6b']}[j];
   pop(jt[0],L.meter.x+meter.pos*L.meter.w,L.meter.y+L.meter.h+20,{color:jt[1],size:20,life:.55,stroke:'#000'});
 
-  player.shotT=.32;
+  player.shotT=.35;
   const side=Math.random()<.5?-1:1,tx=L.lanes[lane];
   let x1=tx;const y1=L.rimY-6;
   if(kind==='rimIn')x1=tx+side*11;
   if(kind==='rimOut')x1=tx+side*19;
   const hx=L.cx+(facing-1)*8,hy=L.playerY-140;
-  balls.push({x0:hx,y0:hy,x1,y1,x:hx,y:hy,r:15,t:0,dur:.58,arc:130,phase:'fly',kind,result,
+  balls.push({x0:hx,y0:hy,x1,y1,x:hx,y:hy,r:15,t:0,dur:.56,arc:135,phase:'fly',kind,result,
     why:j==='miss'?'timing':(!dirOK?'dir':''),side,lane,rot:0,alpha:1,resolved:false,fire:st.fire,bounces:0,pt:0,vx:0,vy:0,floor:0});
   st.shots++;SFX.shoot();vib(8);
 }
@@ -253,7 +229,16 @@ function resolve(b){
   if(b.result!=='miss'){
     st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo);
     if(b.result==='perfect'){st.perfect++;st.pStreak++;}else{st.good++;st.pStreak=0;}
-    if(st.pStreak>=2&&!st.fire){st.fire=true;SFX.fire();bigPop('🔥 着火了！得分×2','#ff8a00');}
+    if(st.pStreak>=2&&!st.fire){
+      st.fire=true;SFX.fire();bigPop('🔥 着火了！得分×2','#ff8a00');
+      triggerCutIn('fire','🔥 着火觉醒!',1.45);
+    }else if(st.combo%10===0){
+      triggerCutIn('fire',st.combo+' 连进!!',1.45);
+    }else if(b.result==='perfect'){
+      triggerCutIn('fire','PERFECT!',1.15);
+    }else if(st.combo%5===0){
+      triggerCutIn('happy',st.combo+' 连进!',1.15);
+    }
     let pts=(b.result==='perfect'?4:2)+Math.min(4,Math.floor(st.combo/3));
     if(st.fire)pts*=2;
     st.score+=pts;
@@ -280,7 +265,7 @@ function resolve(b){
 // ================== 主更新循环 ==================
 function updateMeter(dt){
   if(meter.flashT>0)meter.flashT=Math.max(0,meter.flashT-dt);
-  if(meter.cool>0){meter.cool=Math.max(0,meter.cool-dt);return;}
+  if(meter.pause>0){meter.pause=Math.max(0,meter.pause-dt);return;}
   const d=diff();
   const dur=mode==='easy'?lerp(1.60,1.28,d):lerp(1.45,1.08,d);
   meter.pos+=meter.dir*(dt/dur);
@@ -389,6 +374,16 @@ function update(dt){
   shake*=Math.pow(.02,dt);if(shake<.3)shake=0;
   netT=Math.max(0,netT-dt*3);feverT=Math.max(0,feverT-dt);beatPulse=Math.max(0,beatPulse-dt*4);
   player.shotT=Math.max(0,player.shotT-dt);player.cheerT=Math.max(0,player.cheerT-dt);player.sadT=Math.max(0,player.sadT-dt);
+  if(shootCool>0){
+    const prev=shootCool;shootCool=Math.max(0,shootCool-dt);
+    if(prev>0&&shootCool===0)shootReadyFlash=0.35;
+  }
+  shootBlockedT=Math.max(0,shootBlockedT-dt);
+  shootReadyFlash=Math.max(0,shootReadyFlash-dt);
+  if(cutIn.dur>0){cutIn.t+=dt;if(cutIn.t>=cutIn.dur)cutIn.dur=0;}
+
+  const bp=BGM.tick(dt,scene==='play'||scene==='intro',st.fire);
+  if(bp>0)beatPulse=Math.max(beatPulse,bp);
 
   if(scene==='intro'){
     player.enter=clamp(time/1.15);
@@ -397,9 +392,6 @@ function update(dt){
     if(time>=3.0){scene='play';time=0;SFX.go();bigPop('开始！','#7dff6b');}
   }else if(scene==='play'){
     playTime+=dt;
-    const bpm=st.fire?140:120,iv=60/bpm;
-    beatAcc+=dt;
-    if(beatAcc>=iv){beatAcc-=iv;beatN++;beatPulse=1;SFX.kick();SFX.hat(iv/2);}
     updateMeter(dt);
     if(playTime>=DURATION){scene='over';time=0;SFX.buzzer();bigPop('时间到！','#ffd23f');}
   }else if(scene==='over'){
