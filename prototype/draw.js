@@ -523,26 +523,28 @@ function drawMenu(){
   ctx.fillStyle='rgba(10,12,38,.45)';ctx.fillRect(0,0,LW,LH);
   drawViewToggle();
   const compact=(LH<660);
-  const oy=compact?10:(Math.max(0,(LH-720)/2)+L.safeT*.4);
+  const oy=compact?6:(Math.max(0,(LH-720)/2)+L.safeT*.35);
   const bob=Math.sin(time*3)*4;
-  ctx.save();ctx.translate(L.cx,oy+(compact?54:76)+bob);ctx.rotate(-.03);
-  txt('捣蛋街头篮球',0,0,compact?36:40,'#ffd23f',{stroke:INK,sw:9});
+  ctx.save();ctx.translate(L.cx,oy+(compact?46:66)+bob);ctx.rotate(-.03);
+  txt('捣蛋街头篮球',0,0,compact?34:38,'#ffd23f',{stroke:INK,sw:9});
   ctx.restore();
-  txt(`欢迎 ${playerGender==='girl'?'👧':'👦'} ${getDisplayName()} · 左手方向 + 右手力度条`,L.cx,oy+(compact?96:124),14,'#7fdcff',{stroke:INK,sw:3.5});
-  const charY=oy+(compact?235:278);
-  drawPortraitBox('happy',L.cx-68,charY-48,compact?102:118,compact?102:118,-10);
-  drawRaccoon(L.cx+80,charY+14,'smirk',time,false,-1);
-  const bw=Math.min(316,LW-38),bx=L.cx-bw/2,btnY=oy+(compact?270:324);
+  txt(`欢迎 ${playerGender==='girl'?'👧':'👦'} ${getDisplayName()} · 左手方向 + 右手力度条`,L.cx,oy+(compact?84:110),13.5,'#7fdcff',{stroke:INK,sw:3.5});
+  const charY=oy+(compact?208:246);
+  drawPortraitBox('happy',L.cx-68,charY-44,compact?92:108,compact?92:108,-10);
+  drawRaccoon(L.cx+80,charY+12,'smirk',time,false,-1);
+  const bw=Math.min(322,LW-36),bx=L.cx-bw/2,btnY=oy+(compact?242:284);
   const lbE=getLeaderboard('easy'),lbC=getLeaderboard('challenge');
   const topE=lbE[0]?lbE[0].score:0,topC=lbC[0]?lbC[0].score:0;
-  button(bx,btnY,bw,58,'入门模式',`单指踩条 · 固定篮筐　全服第1名 ${topE}分`,'#28c77b',()=>startTransition('入门热身!',()=>startGame('easy')),{dark:'#188d55'});
-  button(bx,btnY+70,bw,58,'挑战模式',`双手配合 · 捣蛋鬼来捣乱　全服第1名 ${topC}分`,'#ff6b2b',()=>startTransition('街头决战!',()=>startGame('challenge')),{dark:'#c93c0e'});
-  const third=(bw-16)/3;
-  button(bx,btnY+140,third,42,'🏆 全服榜','','#3a4ab0',()=>{lbTab=mode;showLB=true;fetchGlobalLeaderboard(lbTab);},{size:13.5,r:12,dark:'#25317d'});
-  button(bx+third+8,btnY+140,third,42,'⚙️ 设置','','#7042b8',openSettings,{size:13.5,r:12,dark:'#4c2985'});
-  button(bx+(third+8)*2,btnY+140,third,42,muted?'🔇 静音':'🔊 音效','','#4b4f78',()=>{muted=!muted;},{size:13.5,r:12,dark:'#313456'});
-  const tips=['盯紧顶部力度条：指针进入金区点击「投篮」','点右上 ⚙️ 可随时暂停、重开、改名或切换男女主角','打完输入名字上传全服实时榜，第 1 名有火箭彩蛋！'];
-  tips.forEach((s,i)=>txt(s,L.cx,btnY+210+i*22,12,i===2?'#ffd23f':'rgba(255,255,255,.88)',{weight:'600',stroke:INK,sw:3}));
+  const mh=compact?48:52,gap=compact?56:61;
+  button(bx,btnY,bw,mh,'入门模式',`单指踩条 · 固定篮筐　全服第1名 ${topE}分`,'#28c77b',()=>startTransition('入门热身!',()=>startGame('easy')),{size:19,dark:'#188d55'});
+  button(bx,btnY+gap,bw,mh,'挑战模式',`双手配合 · 捣蛋鬼来捣乱　全服第1名 ${topC}分`,'#ff6b2b',()=>startTransition('街头决战!',()=>startGame('challenge')),{size:19,dark:'#c93c0e'});
+  button(bx,btnY+gap*2,bw,mh+2,'⚔️ 联机对战 · 斗牛 / 罚点','微信好友房 · 抢5斗牛 · 15秒竞速 · AI陪练','#8a3ffc',()=>startTransition('街头联机!',()=>openPkLobby('duel')),{size:18,dark:'#5b21b6',border:'#ffd23f'});
+  const third=(bw-16)/3,uy=btnY+gap*2+(mh+10);
+  button(bx,uy,third,40,'🏆 全服榜','','#3a4ab0',()=>{lbTab=mode;showLB=true;fetchGlobalLeaderboard(lbTab);},{size:13,r:12,dark:'#25317d'});
+  button(bx+third+8,uy,third,40,'⚙️ 设置','','#7042b8',openSettings,{size:13,r:12,dark:'#4c2985'});
+  button(bx+(third+8)*2,uy,third,40,muted?'🔇 静音':'🔊 音效','','#4b4f78',()=>{muted=!muted;},{size:13,r:12,dark:'#313456'});
+  const tips=['盯紧顶部力度条：指针进入金区点击「投篮」','点右上 ⚙️ 可随时暂停、重开、改名或切换男女主角','联机对战支持发微信邀请好友，也支持随时 AI 陪练！'];
+  tips.forEach((s,i)=>txt(s,L.cx,uy+58+i*20,11.5,i===2?'#ffd23f':'rgba(255,255,255,.88)',{weight:'600',stroke:INK,sw:3}));
   if(showLB)drawLeaderboardModal();
 }
 
@@ -686,6 +688,421 @@ function drawEnd(){
   ctx.restore();
 }
 
+// ================== 第二阶段：联机大厅 / 1v1 斗牛 / 竞速罚点 UI ==================
+function drawGenderPortrait(gender,key,cx,cy,w,h,sk=-8){
+  ctx.save();
+  skewPanel(cx-w/2,cy-h/2,w,h,sk);
+  ctx.fillStyle=key==='fire'?'#ff6b2b':(key==='cry'?'#425b84':'#ffb830');
+  ctx.fill();
+  ctx.save();ctx.clip();
+  const img=PORTRAITS[(gender==='girl'?'girl_':'')+key];
+  if(img&&img._ready){const sz=Math.max(w,h)*1.06;ctx.drawImage(img,cx-sz/2,cy-sz/2,sz,sz);}
+  else{circle(cx,cy,w*.3);ctx.fillStyle='#ffe2c4';ctx.fill();}
+  ctx.restore();
+  skewPanel(cx-w/2,cy-h/2,w,h,sk);
+  ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+  ctx.restore();
+}
+
+function drawActorBack(x,y,gender,face,pose){
+  let jy=0;
+  if(pose==='cheer')jy=-Math.sin(Math.abs(Math.sin(time*7))*Math.PI)*18;
+  else if(pose==='shoot')jy=-Math.sin((1-Math.min(1,player.shotT/.38))*Math.PI)*16;
+  ctx.fillStyle='rgba(0,0,0,.32)';ell(x,y+2,30,8);ctx.fill();
+  const prefix=gender==='girl'?'girl_':'player_';
+  const h=viewMode==='ipad'?142:152;
+  const img=SPRITES[prefix+(pose==='shoot'?'shoot':(pose==='cheer'?'cheer':'hold'))];
+  if(drawSprite(img,x,y+jy,h,pose==='shoot'?face===2:face===0))return;
+  ctx.fillStyle='#f8f7f2';circle(x,y-60+jy,22);ctx.fill();
+}
+
+function drawDefenderSprite(x,y,gender,leaping,jumpT){
+  const jy=leaping?-Math.sin(clamp(jumpT)*Math.PI*0.65)*56:Math.sin(time*5)*2;
+  ctx.fillStyle='rgba(0,0,0,.28)';ell(x,y+4,26,7);ctx.fill();
+  if(leaping&&jumpT>0.05){
+    ctx.save();
+    for(let i=0;i<2;i++){
+      ctx.strokeStyle=i?'rgba(255,255,255,.8)':'rgba(56,232,255,.85)';
+      ctx.lineWidth=4-i*1.5;
+      circle(x,y-58+jy,42+i*14+jumpT*16);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const prefix=gender==='girl'?'girl_':'player_';
+  const img=SPRITES[prefix+(leaping?'cheer':'hold')];
+  const h=viewMode==='ipad'?116:120;
+  if(drawSprite(img,x,y+jy,h,false))return;
+  ctx.fillStyle='#5fc8ff';circle(x,y-48+jy,20);ctx.fill();
+}
+
+function drawPipRow(shots,x,y,pipR,gap,alignRight=false){
+  for(let i=0;i<10;i++){
+    const idx=alignRight?(9-i):i;
+    const px=x+(alignRight?-(i*(pipR*2+gap)):(i*(pipR*2+gap)));
+    const s=shots[idx];
+    circle(px,y,pipR);
+    ctx.fillStyle=s==='perfect'?'#ffd23f':(s==='good'?'#28c77b':(s==='miss'?'#5c6784':'rgba(255,255,255,.16)'));
+    ctx.fill();
+    ctx.lineWidth=1.5;ctx.strokeStyle=s?INK:'rgba(255,255,255,.35)';ctx.stroke();
+  }
+}
+
+function drawPkLobby(){
+  ctx.fillStyle='rgba(10,12,38,.58)';ctx.fillRect(0,0,LW,LH);
+  drawViewToggle();
+  const topY=L.safeT+14;
+  button(14,topY,78,30,'← 返回','','#3b4899',()=>startTransition('回到街头',()=>{pkLeaveRoom();scene='menu';time=0;}),{size:13,r:10,dark:'#252f6b'});
+
+  const compact=(LH<660);
+  const cy0=topY+(compact?36:56);
+  txt('联机对战',L.cx,cy0,compact?28:32,'#ffd23f',{stroke:INK,sw:7});
+  txt('微信好友房 · AI 陪练 · 实时双人 PK',L.cx,cy0+26,12,'#7fdcff',{stroke:INK,sw:3});
+
+  // 模式选择双卡
+  const cw=Math.min(344,LW-28),cx0=L.cx-cw/2,cardW=(cw-10)/2,cardH=compact?62:68,cardY=cy0+44;
+  [
+    ['duel','🔥 1v1 斗牛','抢5 · 净胜2分','#ff6b2b','#c93c0e'],
+    ['speed','⚡ 竞速罚点','15秒 · 10球提速','#12b5e5','#0b6fa6']
+  ].forEach(([m,title,sub,c1,c2],i)=>{
+    const x=cx0+i*(cardW+10),on=pk.mode===m;
+    rr(x,cardY+3,cardW,cardH,14);ctx.fillStyle=INK;ctx.fill();
+    rr(x,cardY,cardW,cardH,14);
+    const g=ctx.createLinearGradient(x,cardY,x,cardY+cardH);
+    g.addColorStop(0,on?c1:'#29335c');g.addColorStop(1,on?c2:'#19203d');
+    ctx.fillStyle=g;ctx.fill();
+    ctx.lineWidth=on?3.5:2;ctx.strokeStyle=on?'#ffd23f':'#6878a8';ctx.stroke();
+    txt(title,x+cardW/2,cardY+cardH*.38,16,'#fff',{stroke:INK,sw:4});
+    txt(sub,x+cardW/2,cardY+cardH*.72,11.5,on?'#fff7cc':'#9eb6de',{stroke:INK,sw:2.5});
+    uiBtns.push({x,y:cardY,w:cardW,h:cardH,act:()=>{SFX.tap();pkSetMode(m);}});
+  });
+
+  // VS 舞台（复用高清日漫精灵）
+  const stageY=cardY+cardH+(compact?104:128);
+  const myImg=pSprite('cheer')||pSprite('hold');
+  const oppImg=SPRITES[(pk.oppInfo.gender==='girl'?'girl_':'player_')+'cheer'];
+  drawSprite(myImg,L.cx-82,stageY,compact?98:116,false);
+  if(pk.roomCode&&pk.meta&&pk.meta.players.length>=2){
+    drawSprite(oppImg,L.cx+82,stageY,compact?98:116,true);
+  }else{
+    drawSprite(oppImg,L.cx+74,stageY,compact?92:110,true,0.86);
+    drawRaccoon(L.cx+112,stageY+4,'smirk',time,false,-1);
+  }
+  ctx.save();ctx.translate(L.cx,stageY-48);ctx.rotate(-0.08);
+  txt('VS',0,0,38,'#ff6b2b',{stroke:'#ffd23f',sw:6});
+  ctx.restore();
+  txt(getDisplayName(),L.cx-82,stageY+14,12.5,'#7fdcff',{stroke:INK,sw:3});
+  const oppLabel=(pk.roomCode&&pk.meta&&pk.meta.players.length>=2)?pk.oppInfo.name:(pk.roomCode?'等待好友...':pk.oppInfo.name);
+  txt(oppLabel,L.cx+82,stageY+14,12.5,'#ffd23f',{stroke:INK,sw:3});
+
+  // 好友房面板
+  const panelY=stageY+28,panelH=compact?72:82;
+  rr(cx0,panelY,cw,panelH,14);ctx.fillStyle='rgba(20,26,64,.92)';ctx.fill();
+  ctx.lineWidth=2.5;ctx.strokeStyle=pk.roomCode?'#ffd23f':'#5fc8ff';ctx.stroke();
+  if(pk.roomCode){
+    const ready=pk.meta&&pk.meta.players.length>=2;
+    txt(`房间号  ${pk.roomCode}`,L.cx,panelY+panelH*.36,24,'#ffd23f',{stroke:INK,sw:4.5});
+    txt(ready?`✅ 好友 ${pk.oppInfo.name} 已就绪，随时开打！`:'⏳ 等待好友进房（点下方发微信邀请）',L.cx,panelY+panelH*.74,12,ready?'#7dff6b':'#cde6ff',{weight:'700'});
+  }else{
+    txt('微信好友房 · 未建房',L.cx,panelY+panelH*.36,16,'#fff',{stroke:INK,sw:3.5});
+    txt('点下方创建 4 位房号发微信，或直接打 AI 陪练',L.cx,panelY+panelH*.72,11.5,'#9ed8ff',{weight:'700'});
+  }
+
+  // 底部按钮区（避开微信/平台底部栏）
+  const botPad=viewMode==='ipad'?22:Math.max(76,56+L.safeB);
+  const b2Y=LH-botPad-46,b1Y=b2Y-56;
+  const half=(cw-10)/2;
+
+  if(!pk.roomCode){
+    button(cx0,b1Y,half,48,'🏠 创建好友房','','#28c77b',pkCreateRoom,{size:16,r:13,dark:'#188d55'});
+    button(cx0+half+10,b1Y,half,48,'🔑 房号加入','','#2f6fb5',openJoinModal,{size:16,r:13,dark:'#1f4a7a'});
+    button(cx0,b2Y,cw,48,`🤖 AI 陪练开打（${pk.mode==='duel'?'1v1斗牛':'竞速罚点'}）`,'','#ff6b2b',()=>pkStartAIMatch(pk.mode),{size:16,r:13,dark:'#c93c0e',border:'#ffd23f'});
+  }else if(pk.meta&&pk.meta.players.length>=2){
+    button(cx0,b1Y,cw,50,`🔥 开始对战！（${pk.mode==='duel'?'1v1斗牛':'竞速罚点'}）`,'','#ff6b2b',()=>pkStartOnlineMatch(),{size:18,r:13,dark:'#c93c0e',border:'#ffd23f'});
+    button(cx0,b2Y,half,44,'📤 发微信邀请','','#28c77b',pkCopyWeChatInvite,{size:14.5,r:12,dark:'#188d55'});
+    button(cx0+half+10,b2Y,half,44,'🚪 离开房间','','#4b4f78',pkLeaveRoom,{size:14.5,r:12,dark:'#313456'});
+  }else{
+    button(cx0,b1Y,cw,48,'📤 发微信邀好友（一键复制链接）','','#28c77b',pkCopyWeChatInvite,{size:15.5,r:13,dark:'#188d55',border:'#ffd23f'});
+    button(cx0,b2Y,half,44,'🤖 先打 AI 练手','','#ff6b2b',()=>pkStartAIMatch(pk.mode),{size:14,r:12,dark:'#c93c0e'});
+    button(cx0+half+10,b2Y,half,44,'🚪 离开房间','','#4b4f78',pkLeaveRoom,{size:14,r:12,dark:'#313456'});
+  }
+
+  if(pk.toastT>0&&pk.toast){
+    const tw=Math.min(LW-24,336);
+    rr(L.cx-tw/2,b1Y-42,tw,32,12);ctx.fillStyle='rgba(16,22,52,.95)';ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
+    txt(pk.toast,L.cx,b1Y-26,12.5,'#ffd23f',{weight:'800'});
+  }
+}
+
+function drawPkControls(actionLabel,actionSub,isDefense,locked,coolSec=0,maxCool=0.35){
+  const k0=L.keys[0],k2=L.keys[2],bw=k2.x+k2.w-k0.x+16;
+  rr(k0.x-8,k0.y-6,bw,k0.h+14,16);ctx.fillStyle='#2a3f66';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+  L.keys.forEach((k,i)=>{
+    const sel=facing===i,oy=sel?-3:0;
+    rr(k.x,k.y+4,k.w,k.h,11);ctx.fillStyle='#14203b';ctx.fill();
+    rr(k.x,k.y+oy,k.w,k.h,11);
+    const kg=ctx.createLinearGradient(0,k.y+oy,0,k.y+oy+k.h);
+    kg.addColorStop(0,sel?'#5eeeff':'#52a4e8');kg.addColorStop(1,sel?'#1d9cd6':'#2c68ad');
+    ctx.fillStyle=kg;ctx.fill();
+    ctx.lineWidth=2.8;ctx.strokeStyle=sel?'#ffd23f':'#c8e7ff';ctx.stroke();
+    txt(['◀','▲','▶'][i],k.x+k.w/2,k.y+oy+k.h*.36,23,'#fff',{stroke:INK,sw:3.5});
+    txt(['左','中','右'][i],k.x+k.w/2,k.y+oy+k.h*.74,17,'#fff',{stroke:INK,sw:3.5});
+  });
+
+  const s=L.shoot,cx=s.x,cy=s.y;
+  circle(cx,cy+4,s.r+8);ctx.fillStyle=INK;ctx.fill();
+  circle(cx,cy,s.r+7);ctx.fillStyle=isDefense?'#173a5e':'#2a3352';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+
+  if(isDefense){
+    const sg=ctx.createRadialGradient(cx,cy-6,6,cx,cy,s.r);
+    sg.addColorStop(0,locked?'#3d5c7a':'#56f0ff');sg.addColorStop(1,locked?'#1c2d45':'#1175bd');
+    ctx.fillStyle=sg;circle(cx,cy,s.r);ctx.fill();
+    ctx.lineWidth=3.5;ctx.strokeStyle=locked?'#7c98b6':'#fff';ctx.stroke();
+    txt(locked?'已锁定':actionLabel,cx,cy-2,locked?15:18,'#fff',{stroke:INK,sw:4.5});
+    if(actionSub&&!locked)txt(actionSub,cx,cy+18,10.5,'#dff9ff',{stroke:INK,sw:2.5});
+  }else{
+    drawBall(cx,cy,s.r,.15,false);
+    if(coolSec>0){
+      const ratio=clamp(coolSec/maxCool);
+      ctx.save();circle(cx,cy,s.r);ctx.clip();
+      ctx.fillStyle='rgba(12,14,34,.64)';
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,s.r+2,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio,false);ctx.closePath();ctx.fill();ctx.restore();
+      ctx.beginPath();ctx.arc(cx,cy,s.r+4,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-ratio));
+      ctx.lineWidth=5;ctx.strokeStyle='#38e8ff';ctx.stroke();
+      txt(coolSec.toFixed(1)+'s',cx,cy+1,17,'#7fdcff',{stroke:INK,sw:4});
+    }else if(locked){
+      circle(cx,cy,s.r);ctx.fillStyle='rgba(12,14,34,.58)';ctx.fill();
+      circle(cx,cy,s.r+4);ctx.lineWidth=3;ctx.strokeStyle='#7dff6b';ctx.stroke();
+      txt('已锁定',cx,cy,15,'#7dff6b',{stroke:INK,sw:4});
+    }else{
+      circle(cx,cy,s.r+4);ctx.lineWidth=3.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
+      txt(actionLabel,cx,cy,19,'#fff',{stroke:INK,sw:5});
+    }
+  }
+}
+
+function drawPkDuel(){
+  const d=pk.duel;
+  const isOff=pkDuelIsMyOffense();
+  const myScore=d.scores[pk.mySlot],oppScore=d.scores[1-pk.mySlot];
+  const attLane=d.phase==='reveal'?(isOff?d.myChoice.lane:d.oppChoice.lane):(isOff?facing:1);
+  const defLane=d.phase==='reveal'?(isOff?d.oppChoice.lane:d.myChoice.lane):(!isOff?facing:1);
+
+  // 球场与站位槽位
+  for(let i=0;i<3;i++){
+    const lx=L.cx+(i-1)*L.laneGap*0.72;
+    const sel=(d.phase!=='reveal'&&facing===i);
+    ctx.setLineDash([6,5]);ctx.strokeStyle=sel?'rgba(255,210,63,.85)':'rgba(255,255,255,.35)';
+    ctx.lineWidth=sel?3:2;ell(lx,L.playerY+4,26,8);ctx.stroke();ctx.setLineDash([]);
+  }
+
+  drawHoopBack(L.lanes[1]);
+
+  // 防守者在禁区内站位 / 飞身封盖
+  const defX=L.cx+(defLane-1)*44;
+  const defGender=isOff?pk.oppInfo.gender:playerGender;
+  const leaping=(d.phase==='reveal'&&d.outcome&&(d.outcome.type==='block'||d.myChoice.lane===d.oppChoice.lane));
+  drawDefenderSprite(defX,L.base+30,defGender,leaping,d.defJumpT);
+
+  if(d.phase==='pick'||d.phase==='wait'){
+    const badgeText=d.oppLocked?'✅ 对手已锁定':(isOff?'? 对手预判中...':'? 对手瞄准中...');
+    bubble(defX,L.base-96,badgeText,d.oppLocked?'#188d55':'#5b21b6');
+  }
+
+  pk.balls.filter(b=>b.phase==='drop'||b.phase==='rim'||b.phase==='rim50').forEach(b=>{ctx.globalAlpha=clamp(b.alpha);drawBall(b.x,b.y,b.r,b.rot,b.fire);ctx.globalAlpha=1;});
+  drawHoopFront(L.lanes[1]);
+  pk.balls.filter(b=>b.phase==='phys').forEach(b=>{ctx.globalAlpha=clamp(b.alpha);drawBall(b.x,b.y,b.r,b.rot,b.fire);ctx.globalAlpha=1;});
+
+  // 虚线瞄准提示（暗选阶段）
+  if(d.phase==='pick'){
+    const sx=isOff?(L.cx+(facing-1)*L.laneGap*0.72):defX;
+    const sy=isOff?(L.playerY-135):(L.base-50);
+    ctx.setLineDash([7,8]);ctx.lineDashOffset=-time*45;
+    ctx.strokeStyle=isOff?'rgba(255,210,63,.78)':'rgba(56,232,255,.78)';ctx.lineWidth=3.2;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo((sx+L.lanes[1])/2,L.rimY-58,L.lanes[1],L.rimY+2);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // 进攻者站在三分弧位置
+  const attX=L.cx+(attLane-1)*L.laneGap*0.72;
+  const attGender=isOff?playerGender:pk.oppInfo.gender;
+  const attPose=d.phase==='reveal'?'shoot':'hold';
+  drawActorBack(attX,L.playerY,attGender,attLane,attPose);
+
+  pk.balls.filter(b=>b.phase==='fly').forEach(b=>drawBall(b.x,b.y,b.r,b.rot,b.fire));
+
+  // 右侧漫画特写
+  if(d.phase==='pick'){
+    drawGenderPortrait(playerGender,isOff?'fire':'happy',LW-48,L.playerY-70,74,74,-10);
+  }else if(d.phase==='reveal'){
+    drawGenderPortrait(playerGender,d.outcome&&d.outcome.scored&&isOff?'fire':'happy',LW-48,L.playerY-92,66,66,-10);
+    drawGenderPortrait(pk.oppInfo.gender,d.outcome&&!d.outcome.scored?'fire':'cry',LW-48,L.playerY-18,66,66,-10);
+  }
+
+  // 顶部 HUD：VS 记分牌 + 角色横幅 + 力度条
+  const t=L.hudTop;
+  const sbW=viewMode==='ipad'?Math.min(420,LW-200):Math.min(350,LW-24),sbX=L.cx-sbW/2;
+  rr(sbX,t,sbW,44,12);ctx.fillStyle='rgba(20,27,64,.92)';ctx.fill();
+  ctx.lineWidth=2.5;ctx.strokeStyle='#5fc8ff';ctx.stroke();
+  txt(`你 ${myScore}`,sbX+44,t+22,17,'#7fdcff',{stroke:INK,sw:3.5});
+  const deuce=(myScore>=4||oppScore>=4);
+  const ringX=L.cx,ringY=t+22;
+  circle(ringX,ringY,19);ctx.fillStyle='#192045';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=deuce?'#ff6b2b':'#ffd23f';ctx.stroke();
+  txt(d.phase==='pick'?`${Math.ceil(d.pickTimer)}s`:'VS',ringX,ringY,13,deuce?'#ff8a00':'#ffd23f',{stroke:INK,sw:3});
+  txt(`${oppScore} 对手`,sbX+sbW-46,t+22,16,'#ffd23f',{stroke:INK,sw:3.5});
+  if(viewMode==='ipad'){
+    txt(deuce?'⚡ 赛点加赛（需胜2分）':'抢5 · 净胜2分',L.cx,t+56,11.5,deuce?'#ff8a00':'#cde6ff',{stroke:INK,sw:2.8});
+  }else{
+    txt(deuce?'⚡ 赛点加赛（需胜2分）':'抢5 · 净胜2分',14,t+66,11,deuce?'#ff8a00':'#cde6ff',{align:'left',stroke:INK,sw:2.8});
+  }
+
+  const by=viewMode==='ipad'?t+70:t+86;
+  if(d.phase==='reveal'&&d.myChoice&&d.oppChoice){
+    const attC=isOff?d.myChoice:d.oppChoice,defC=isOff?d.oppChoice:d.myChoice;
+    const bw=Math.min(340,LW-24),bx=L.cx-bw/2;
+    skewPanel(bx,by,bw/2-2,30,-6);ctx.fillStyle='#c93c0e';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
+    skewPanel(bx+bw/2+2,by,bw/2-2,30,-6);ctx.fillStyle='#1363a6';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#56f0ff';ctx.stroke();
+    txt(`攻:${pkLaneLabel(attC.lane)} ${pkPickTierLabel(attC.tier)}`,bx+bw*.24,by+15,11.5,'#fff',{stroke:INK,sw:3});
+    txt(`守:${pkLaneLabel(defC.lane)} ${pkPickTierLabel(defC.tier)}`,bx+bw*.76,by+15,11.5,'#fff',{stroke:INK,sw:3});
+    txt('⚡',L.cx,by+15,17,'#ffd23f',{stroke:INK,sw:3});
+  }else{
+    const bw=Math.min(280,LW-40);
+    skewPanel(L.cx-bw/2,by,bw,28,-8);
+    ctx.fillStyle=isOff?'#b82935':'#0e6ba8';ctx.fill();
+    ctx.lineWidth=2.5;ctx.strokeStyle=isOff?'#ffd23f':'#56f0ff';ctx.stroke();
+    const msg=d.phase==='wait'?'已锁定！等待对手出招...':(isOff?'⚔️ 你的进攻回合 · 暗选方向':'🛡️ 你的防守回合 · 预判封盖');
+    txt(msg,L.cx,by+14,12.5,'#fff',{stroke:INK,sw:3});
+  }
+
+  drawViewToggle();
+  drawMeter();
+  drawPkControls(isOff?'投篮':'🛡️ 封盖',isOff?'':'封盖',!isOff,d.myLocked||d.phase==='reveal',0,1);
+}
+
+function drawPkSpeed(){
+  const sp=pk.speed;
+  // 同步捣蛋轨视觉提示
+  ctx.save();
+  ctx.strokeStyle='rgba(56,232,255,.45)';ctx.lineWidth=5;ctx.setLineDash([10,6]);
+  line(L.lanes[0]-22,L.base+6,L.lanes[2]+22,L.base+6);
+  ctx.setLineDash([]);
+  txt('同步捣蛋轨',L.lanes[2]+10,L.base+22,10,'rgba(127,220,255,.85)',{align:'right',stroke:INK,sw:2.5});
+  ctx.restore();
+
+  drawLaneMarkers();
+  drawHoopBack(hoopX);
+  drawRaccoon(hoopX-56,L.base+6,sp.hoopInfo.state==='tele'?'sneaky':'smirk',time,sp.hoopInfo.state==='move',1);
+  if(sp.hoopInfo.state==='tele'){
+    bubble(hoopX-56,L.base-104,sp.hoopInfo.targetLane<sp.hoopInfo.fromLane?'◀ 要搬框啦~':'要搬框啦~ ▶','#e03131');
+  }
+  pk.balls.filter(b=>b.phase==='drop'||b.phase==='rim').forEach(b=>{ctx.globalAlpha=clamp(b.alpha);drawBall(b.x,b.y,b.r,b.rot,b.fire);ctx.globalAlpha=1;});
+  drawHoopFront(hoopX);
+  pk.balls.filter(b=>b.phase==='phys').forEach(b=>{ctx.globalAlpha=clamp(b.alpha);drawBall(b.x,b.y,b.r,b.rot,b.fire);ctx.globalAlpha=1;});
+
+  if(sp.phase==='play'){
+    ctx.setLineDash([7,8]);ctx.lineDashOffset=-time*45;
+    const ok=(facing===sp.hoopInfo.lane);
+    ctx.strokeStyle=ok?'rgba(105,255,140,.75)':'rgba(255,95,110,.58)';ctx.lineWidth=3.5;
+    const sx=L.cx+(facing-1)*10,sy=L.playerY-135,tx=L.lanes[facing],ty=L.rimY+4;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo((sx+tx)/2,ty-65,tx,ty);ctx.stroke();ctx.setLineDash([]);
+  }
+  drawActorBack(L.cx,L.playerY,playerGender,facing,player.shotT>0?'shoot':(player.cheerT>0?'cheer':'hold'));
+  pk.balls.filter(b=>b.phase==='fly').forEach(b=>drawBall(b.x,b.y,b.r,b.rot,b.fire));
+
+  // 顶部双人 10 球实时进度条
+  const t=L.hudTop,rem=Math.max(0,SPEED_DURATION-sp.elapsed);
+  const sideW=Math.min(138,(LW-76)/2);
+  // 左侧：自己
+  rr(10,t,sideW,46,10);ctx.fillStyle='rgba(20,30,68,.9)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#5fc8ff';ctx.stroke();
+  txt(`你 ${sp.myGoals}球 ★${sp.myPerfects}`,18,t+14,11.5,'#7fdcff',{align:'left',stroke:INK,sw:2.5});
+  drawPipRow(sp.myShots,18,t+32,4.2,3.4,false);
+
+  // 中间倒计时
+  circle(L.cx,t+23,25);ctx.fillStyle='#1e2447';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=rem<=5?'#ff4d6d':'#ffd23f';ctx.stroke();
+  txt(Math.ceil(rem)+'s',L.cx,t+22,18,rem<=5?'#ff6b81':'#ffd23f',{stroke:INK,sw:3.5});
+  txt(`剩 ${Math.max(0,SPEED_MAX_SHOTS-sp.myShots.length)} 球`,L.cx,t+56,10.5,'#fff',{stroke:INK,sw:2.8});
+
+  // 右侧：对手
+  const rx=LW-10-sideW;
+  rr(rx,t,sideW,46,10);ctx.fillStyle='rgba(36,24,62,.9)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
+  txt(`${sp.oppGoals}球 ★${sp.oppPerfects} 对手`,rx+sideW-8,t+14,11.5,'#ffd23f',{align:'right',stroke:INK,sw:2.5});
+  drawPipRow(sp.oppShots,rx+sideW-14,t+32,4.2,3.4,true);
+
+  if(sp.oppToastT>0&&sp.oppToast){
+    const ty=viewMode==='ipad'?t+52:t+86;
+    rr(L.cx-72,ty,144,24,9);ctx.fillStyle='#ff5e14';ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=1.8;ctx.stroke();
+    txt(sp.oppToast,L.cx,ty+12,11.5,'#fff',{stroke:INK,sw:2.5});
+  }
+
+  // 提速倍率角标（左上角，避开手机右上画幅切换键）
+  const dur=speedMeterDur(sp.elapsed,sp.myShots.length);
+  const mult=(1.55/dur).toFixed(1);
+  const myBadgeY=t+54;
+  rr(12,myBadgeY,88,22,7);
+  ctx.fillStyle='#ff6b2b';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
+  txt(`⚡ 提速 ×${mult}`,56,myBadgeY+11,10.5,'#fff',{stroke:INK,sw:2.5});
+
+  if(sp.phase==='wait'){
+    rr(L.cx-120,L.base-18,240,30,10);ctx.fillStyle='rgba(16,22,52,.92)';ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;ctx.stroke();
+    txt('已投完 10 球，等待对手结算...',L.cx,L.base-3,12,'#ffd23f');
+  }
+
+  drawCutIn();
+  drawViewToggle();
+  drawMeter();
+  drawPkControls('连投','',false,sp.myFinished||sp.phase!=='play',shootCool,SPEED_COOLDOWN);
+}
+
+function drawPkEnd(){
+  const res=pk.end.result;
+  ctx.fillStyle=res==='win'?'rgba(14,12,42,.48)':'rgba(18,28,62,.54)';ctx.fillRect(0,0,LW,LH);
+  drawPlayerFront(L.cx-64,L.playerY,1.02,res==='lose'?'cry':'cheer');
+  const oppGender=pk.oppInfo.gender;
+  const oppImg=SPRITES[(oppGender==='girl'?'girl_':'player_')+(res==='win'?'cry':'cheer')];
+  drawSprite(oppImg,L.cx+68,L.playerY,140,true);
+  drawParts();
+
+  const showT=clamp(time/0.45);
+  const w=Math.min(342,LW-24),h=396,x=L.cx-w/2;
+  const y=lerp(LH+40,Math.max(L.safeT+24,(LH-h)/2),ease(showT));
+  rr(x,y,w,h,22);ctx.fillStyle='rgba(22,26,68,.95)';ctx.fill();
+  ctx.lineWidth=3.5;ctx.strokeStyle=res==='win'?'#ffd23f':(res==='draw'?'#5fc8ff':'#6b82b8');ctx.stroke();
+
+  const title=res==='win'?'🏆 PK 对决胜利！':(res==='draw'?'🤝 势均力敌 · 平局！':'😭 惜败一筹 · 再战一局！');
+  txt(title,L.cx,y+36,21,res==='win'?'#ffd23f':(res==='draw'?'#7fdcff':'#a8c4ff'),{stroke:INK,sw:5});
+  txt(pk.end.reason,L.cx,y+66,12.5,'#fff',{weight:'700'});
+
+  // 比分主面板
+  rr(x+18,y+86,w-36,88,14);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#4c5d99';ctx.stroke();
+  txt(getDisplayName(),x+w*.27,y+108,12,'#7fdcff');
+  txt(pk.oppInfo.name,x+w*.73,y+108,12,'#ffd23f');
+  txt(`${pk.end.myScore}  :  ${pk.end.oppScore}`,L.cx,y+142,34,'#fff',{stroke:INK,sw:6});
+
+  if(pk.mode==='speed'){
+    const sp=pk.speed;
+    txt(`你：${sp.myGoals}球（★${sp.myPerfects}完美）`,x+24,y+192,12,'#7fdcff',{align:'left'});
+    drawPipRow(sp.myShots,x+24,y+212,5.5,6,false);
+    txt(`对手：${sp.oppGoals}球（★${sp.oppPerfects}完美）`,x+24,y+236,12,'#ffd23f',{align:'left'});
+    drawPipRow(sp.oppShots,x+24,y+256,5.5,6,false);
+  }else{
+    txt(`共激战 ${pk.duel.history.length} 回合（抢5净胜2分赛制）`,L.cx,y+200,12.5,'#cde6ff');
+    const hist=pk.duel.history.slice(-10);
+    hist.forEach((h,i)=>{
+      const px=L.cx-((hist.length-1)*24)/2+i*24;
+      circle(px,y+236,9);
+      ctx.fillStyle=h.scored?(h.offense?'#28c77b':'#ff4d6d'):(h.offense?'#6c768e':'#38e8ff');
+      ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=INK;ctx.stroke();
+      txt(h.offense?'攻':'守',px,y+236,9.5,'#fff');
+    });
+  }
+
+  button(x+20,y+h-114,w-40,42,'🔄 再来一局','','#ff6b2b',()=>pkRematch(pk.mode),{size:16,r:13,dark:'#c93c0e',border:'#ffd23f'});
+  const half=(w-48)/2;
+  button(x+20,y+h-62,half,40,pk.mode==='duel'?'⚡ 玩竞速罚点':'🔥 玩1v1斗牛','','#12b5e5',()=>pkRematch(pk.mode==='duel'?'speed':'duel'),{size:13,r:12,dark:'#0b6fa6'});
+  button(x+28+half,y+h-62,half,40,'🏠 返回大厅','','#3f4a96',()=>{scene='pk_lobby';time=0;},{size:13.5,r:12,dark:'#2a326e'});
+}
+
 function draw(){
   uiBtns=[];
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -700,6 +1117,10 @@ function draw(){
 
   drawCourt();
   if(scene==='menu'){drawParts();drawMenu();drawCurtain();ctx.restore();return;}
+  if(scene==='pk_lobby'){drawParts();drawPkLobby();drawCurtain();ctx.restore();return;}
+  if(scene==='pk_duel'){drawPkDuel();drawParts();drawPops();drawCurtain();ctx.restore();return;}
+  if(scene==='pk_speed'){drawPkSpeed();drawParts();drawPops();drawCurtain();ctx.restore();return;}
+  if(scene==='pk_end'){drawPkEnd();drawPops();drawCurtain();ctx.restore();return;}
   drawLaneMarkers();
   drawHoopBack(hoopX);
   if(scene!=='end')drawPrankster();

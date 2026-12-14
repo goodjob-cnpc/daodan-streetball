@@ -150,6 +150,11 @@ const SFX={
   winEnd(){[587.33,698.46,880,1174.66].forEach((f,i)=>tone(f,0.26,'triangle',0.15,i*0.11));noise(0.5,0.14,4200,0.25)},
   champStart(){[587.33,698.46,880,1046.5,1318.5,1567.98].forEach((f,i)=>tone(f,0.22,'triangle',0.16,i*0.08));noise(0.7,0.18,4500,0.2)},
   rocketLaunch(){noise(1.8,0.35,220);tone(110,1.6,'sawtooth',0.16,0,280);tone(75,1.6,'sine',0.24,0,60)},
-  firework(){noise(0.22,0.22,3800);tone(750+Math.random()*550,0.14,'sine',0.1,0.03,-400)}
+  firework(){noise(0.22,0.22,3800);tone(750+Math.random()*550,0.14,'sine',0.1,0.03,-400)},
+  lockIn(){tone(620,0.07,'triangle',0.14);tone(930,0.09,'triangle',0.12,0.05)},
+  clash(){noise(0.22,0.25,1200);tone(280,0.16,'sawtooth',0.14,0,240);tone(560,0.18,'triangle',0.14,0.05)},
+  block(){noise(0.24,0.34,900);tone(190,0.2,'sawtooth',0.18,0,-110);tone(120,0.16,'sine',0.2,0.02,-50)},
+  rimSuspense(){tone(370,0.08,'square',0.12);tone(350,0.08,'square',0.11,0.34);tone(420,0.06,'triangle',0.1,0.68)},
+  oppAlert(){tone(880,0.07,'triangle',0.09);tone(1174.66,0.1,'triangle',0.09,0.06)}
 };
 function vib(ms){try{typeof navigator!=='undefined'&&navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}

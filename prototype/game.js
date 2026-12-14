@@ -339,17 +339,18 @@ function syncSettingsUI(){
   if(dom.girlBtn)dom.girlBtn.classList.toggle('active',playerGender==='girl');
   if(dom.soundBtn)dom.soundBtn.textContent=muted?'🔇 声音：关':'🔊 声音：开';
   if(dom.viewBtn)dom.viewBtn.textContent=viewMode==='phone'?'📱 画幅：手机':'📟 画幅：iPad';
-  const inGame=(scene==='play'||scene==='intro'||scene==='over');
-  if(dom.title)dom.title.textContent=inGame?'⏸ 游戏暂停 · 系统设置':'⚙️ 系统设置';
+  const inGame=(scene==='play'||scene==='intro'||scene==='over'||scene==='pk_duel'||scene==='pk_speed');
+  const isOnlinePk=(inGame&&scene.startsWith('pk_')&&!pk.isAI);
+  if(dom.title)dom.title.textContent=inGame?(isOnlinePk?'⚙️ 联机设置（对局继续进行）':'⏸ 游戏暂停 · 系统设置'):'⚙️ 系统设置';
   if(dom.btnResume)dom.btnResume.style.display=inGame?'block':'none';
-  if(dom.btnRestart)dom.btnRestart.style.display=inGame?'block':'none';
+  if(dom.btnRestart)dom.btnRestart.style.display=(inGame&&!isOnlinePk)?'block':'none';
   if(dom.btnQuit)dom.btnQuit.style.display=inGame?'block':'none';
   if(dom.btnSaveClose)dom.btnSaveClose.style.display=inGame?'none':'block';
 }
 
 function openSettings(){
   settingsOpen=true;
-  if(scene==='play'||scene==='intro')paused=true;
+  if(scene==='play'||scene==='intro'||((scene==='pk_duel'||scene==='pk_speed')&&pk.isAI))paused=true;
   syncSettingsUI();
   if(dom.overlay)dom.overlay.classList.add('show');
 }
@@ -361,11 +362,13 @@ function closeSettings(silent=false){
 function restartFromPause(){
   if(dom.nameInput)setPlayerName(dom.nameInput.value);
   closeSettings(true);
+  if(scene==='pk_duel'||scene==='pk_speed'){pkRematch(pk.mode);return;}
   startTransition('重新挑战!',()=>startGame(mode));
 }
 function quitToMenu(){
   if(dom.nameInput)setPlayerName(dom.nameInput.value);
   closeSettings(true);
+  if(typeof pkLeaveRoom==='function')pkLeaveRoom();
   startTransition('回到街头',()=>{scene='menu';time=0;});
 }
 function hideSubmitBar(){if(dom.submitBar)dom.submitBar.classList.remove('show');if(dom.submitInput)delete dom.submitInput.dataset.edited;}
@@ -629,10 +632,13 @@ function update(dt){
   shootReadyFlash=Math.max(0,shootReadyFlash-dt);
   if(cutIn.dur>0){cutIn.t+=dt;if(cutIn.t>=cutIn.dur)cutIn.dur=0;}
 
-  const bp=BGM.tick(dt,scene==='play'||scene==='intro',st.fire);
+  const activeBGM=(scene==='play'||scene==='intro'||scene==='pk_duel'||scene==='pk_speed');
+  const bp=BGM.tick(dt,activeBGM,st.fire||(scene==='pk_speed'));
   if(bp>0)beatPulse=Math.max(beatPulse,bp);
 
-  if(scene==='intro'){
+  if(scene.startsWith('pk_')){
+    updatePk(dt);
+  }else if(scene==='intro'){
     player.enter=clamp(time/1.15);
     const ci=Math.floor((time-1.25)/.58);
     if(ci!==lastCount&&ci>=0&&ci<3){lastCount=ci;SFX.count();pop(String(3-ci),L.cx,(L.base+L.playerY)/2-30,{size:76,life:.52,vy:0,color:'#fff',stroke:'#1a0a00'});}
@@ -654,10 +660,16 @@ function update(dt){
 // ================== 输入 ==================
 function onDown(e){
   e.preventDefault();ac();
-  if(curtain.phase!=='none'||settingsOpen||paused)return;
+  if(curtain.phase!=='none'||settingsOpen||paused||(typeof joinDom!=='undefined'&&joinDom.overlay&&joinDom.overlay.classList.contains('show')))return;
   const x=(e.clientX-SX)/S,y=(e.clientY-SY)/S;
   for(const b of uiBtns){if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){SFX.tap();b.act();return;}}
-  if(scene==='menu'||scene==='end')return;
+  if(scene==='menu'||scene==='end'||scene==='pk_lobby'||scene==='pk_end')return;
+  if(scene==='pk_duel'||scene==='pk_speed'){
+    for(let i=0;i<3;i++){const k=L.keys[i];
+      if(x>=k.x-10&&x<=k.x+k.w+6&&y>=k.y-20&&y<=k.y+k.h+14){pkSetFacing(i);return;}}
+    if(x>LW*.45)pkAction();
+    return;
+  }
   if(scene!=='play'&&scene!=='intro')return;
   if(mode==='challenge'){
     for(let i=0;i<3;i++){const k=L.keys[i];
@@ -670,6 +682,7 @@ cv.addEventListener('pointerdown',onDown,{passive:false});
 document.addEventListener('touchmove',e=>{if(!settingsOpen)e.preventDefault();},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
+  if(typeof joinDom!=='undefined'&&joinDom.overlay&&joinDom.overlay.classList.contains('show')){if(e.key==='Escape')closeJoinModal();return;}
   if(settingsOpen){if(e.key==='Escape')closeSettings();return;}
   if(e.repeat||curtain.phase!=='none')return;ac();
   const k=e.key.toLowerCase();
@@ -677,6 +690,11 @@ window.addEventListener('keydown',e=>{
     if(showLB){if(k==='escape')showLB=false;return;}
     if(k==='1')startTransition('入门热身!',()=>startGame('easy'));
     if(k==='2')startTransition('街头决战!',()=>startGame('challenge'));
+    if(k==='3')startTransition('街头联机!',()=>openPkLobby('duel'));
+    return;
+  }
+  if(scene==='pk_lobby'||scene==='pk_end'){
+    if(k==='escape'){if(scene==='pk_lobby')startTransition('回到街头',()=>{pkLeaveRoom();scene='menu';time=0;});}
     return;
   }
   if(scene==='end'){
@@ -684,6 +702,13 @@ window.addEventListener('keydown',e=>{
     if(k===' '||k==='enter'){e.preventDefault();startTransition('冲榜时间!',()=>startGame(mode));}return;
   }
   if(k==='escape'||k==='p'){openSettings();return;}
+  if(scene==='pk_duel'||scene==='pk_speed'){
+    if(k==='a'||k==='arrowleft')pkSetFacing(0);
+    else if(k==='s'||k==='w'||k==='arrowup'||k==='arrowdown')pkSetFacing(1);
+    else if(k==='d'||k==='arrowright')pkSetFacing(2);
+    else if(k===' '||k==='j'||k==='k'||k==='enter'){e.preventDefault();pkAction();}
+    return;
+  }
   if(k==='a'||k==='arrowleft')setFacing(0);
   else if(k==='s'||k==='w'||k==='arrowup'||k==='arrowdown')setFacing(1);
   else if(k==='d'||k==='arrowright')setFacing(2);
@@ -695,6 +720,12 @@ window.addEventListener('resize',resize);
 resize();hoopX=L.lanes[1];
 fetchGlobalLeaderboard('challenge');
 fetchGlobalLeaderboard('easy');
+if(typeof location!=='undefined'&&location.search){
+  try{
+    const rc=new URLSearchParams(location.search).get('room');
+    if(rc&&/^\d{4}$/.test(rc.trim())){openPkLobby('duel');pkJoinRoom(rc.trim());}
+  }catch(e){}
+}
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;

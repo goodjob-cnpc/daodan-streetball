@@ -80,7 +80,21 @@ canvas{display:block;position:fixed;left:0;top:0}
   </div>
 </div>
 
+<!-- 加入好友房间弹窗 -->
+<div id="joinRoomOverlay" class="modal-mask">
+  <div class="panel">
+    <h2>🔑 输入房间号加入</h2>
+    <div class="field-label">向好友索取 4 位数字房间号</div>
+    <input id="roomCodeInput" class="name-input" type="tel" inputmode="numeric" maxlength="4" placeholder="例如：8426" style="text-align:center;font-size:24px;letter-spacing:6px" />
+    <div class="actions">
+      <button id="btnJoinConfirm" type="button" class="btn btn-green">🚀 进入房间</button>
+      <button id="btnJoinCancel" type="button" class="btn btn-blue">取消</button>
+    </div>
+  </div>
+</div>
+
 <script src="audio.js"></script>
+<script src="pk.js"></script>
 <script src="draw.js"></script>
 <script src="game.js"></script>
 </body>
