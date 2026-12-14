@@ -15,20 +15,27 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=arr=>arr[Math.random()*arr.length|0];
 
 const DURATION=60;
-const SHOOT_COOLDOWN=0.85; // 投篮按钮独立冷却（防连点）
+const SHOOT_COOLDOWN=0.85;
 const STARS={easy:[40,85,130],challenge:[35,75,115]};
 const goodHalf=()=>mode==='easy'?0.24:0.22;
 const perfHalf=()=>mode==='easy'?0.11:0.095;
+const API_URL=(typeof location!=='undefined'&&location.hostname&&location.hostname.endsWith('netlify.app'))
+  ?'/api/leaderboard'
+  :'https://daodan-streetball-2026.netlify.app/api/leaderboard';
 
-// 预加载手绘日漫特写图 + 抠好透明底的精灵素材
+// 预加载男女生全套日漫特写图 + 透明精灵素材
 const PORTRAITS={};
 const SPRITES={};
 if(typeof Image!=='undefined'){
-  ['happy','fire','cry'].forEach(k=>{
-    const img=new Image();
-    img.onload=()=>{img._ready=true;};
-    img.src=`assets/portrait_${k}.jpg`;
-    PORTRAITS[k]=img;
+  [
+    ['happy','assets/portrait_happy.jpg'],
+    ['fire','assets/portrait_fire.jpg'],
+    ['cry','assets/portrait_cry.jpg'],
+    ['girl_happy','assets/girl_portrait_happy.jpg'],
+    ['girl_fire','assets/girl_portrait_fire.jpg'],
+    ['girl_cry','assets/girl_portrait_cry.jpg']
+  ].forEach(([k,src])=>{
+    const img=new Image();img.onload=()=>{img._ready=true;};img.src=src;PORTRAITS[k]=img;
   });
   [
     ['court_bg','assets/court_bg.jpg'],
@@ -36,6 +43,10 @@ if(typeof Image!=='undefined'){
     ['player_shoot','assets/player_shoot.png'],
     ['player_cheer','assets/player_cheer.png'],
     ['player_cry','assets/player_cry.png'],
+    ['girl_hold','assets/girl_hold.png'],
+    ['girl_shoot','assets/girl_shoot.png'],
+    ['girl_cheer','assets/girl_cheer.png'],
+    ['girl_cry','assets/girl_cry.png'],
     ['raccoon_idle','assets/raccoon_idle.png'],
     ['raccoon_push','assets/raccoon_push.png'],
     ['raccoon_angry','assets/raccoon_angry.png'],
@@ -45,25 +56,41 @@ if(typeof Image!=='undefined'){
     ['prop_rocket','assets/prop_rocket.png'],
     ['prop_trophy','assets/prop_trophy.png']
   ].forEach(([k,src])=>{
-    const img=new Image();
-    img.onload=()=>{img._ready=true;};
-    img.src=src;
-    SPRITES[k]=img;
+    const img=new Image();img.onload=()=>{img._ready=true;};img.src=src;SPRITES[k]=img;
   });
 }
 
-// 手机 9:16 / iPad 4:3 画幅切换（默认随设备初选，可随时手动切换）
-let viewMode='phone';
+// 玩家设置（名字、性别、画幅）
+let viewMode='phone',playerGender='boy',playerName='';
 try{
-  const saved=localStorage.getItem('ddb_view_mode');
-  if(saved==='phone'||saved==='ipad')viewMode=saved;
+  const vm=localStorage.getItem('ddb_view_mode');
+  if(vm==='phone'||vm==='ipad')viewMode=vm;
   else if(typeof window!=='undefined'&&window.innerWidth>=720&&window.innerWidth/Math.max(1,window.innerHeight)>=1.05)viewMode='ipad';
+  const gd=localStorage.getItem('ddb_gender');
+  if(gd==='boy'||gd==='girl')playerGender=gd;
+  const pn=localStorage.getItem('ddb_player_name');
+  if(pn)playerName=pn.slice(0,12);
 }catch(e){}
+
+const defaultName=()=>playerGender==='girl'?'绿鞋少女':'绿鞋少年';
+const getDisplayName=()=>playerName.trim()||defaultName();
+const pSprite=pose=>SPRITES[(playerGender==='girl'?'girl_':'player_')+pose];
+const pPortrait=key=>PORTRAITS[(playerGender==='girl'?'girl_':'')+key];
 
 function toggleViewMode(){
   viewMode=viewMode==='phone'?'ipad':'phone';
   try{localStorage.setItem('ddb_view_mode',viewMode);}catch(e){}
+  syncSettingsUI();
   resize();
+}
+function setGender(g){
+  playerGender=g==='girl'?'girl':'boy';
+  try{localStorage.setItem('ddb_gender',playerGender);}catch(e){}
+  syncSettingsUI();
+}
+function setPlayerName(val){
+  playerName=String(val||'').replace(/<[^>]*>/g,'').trim().slice(0,12);
+  try{localStorage.setItem('ddb_player_name',playerName);}catch(e){}
 }
 
 function resize(){
@@ -72,17 +99,12 @@ function resize(){
   cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);
   cv.style.width=CW+'px';cv.style.height=CH+'px';
   if(viewMode==='ipad'){
-    LW=840;LH=630;
-    S=Math.min(CW/LW,CH/LH);
-    SX=(CW-LW*S)/2;SY=(CH-LH*S)/2;
+    LW=840;LH=630;S=Math.min(CW/LW,CH/LH);SX=(CW-LW*S)/2;SY=(CH-LH*S)/2;
   }else{
     if(CW/Math.max(1,CH)<=0.72){
-      S=Math.min(CW/390,CH/760);
-      LW=CW/S;LH=CH/S;SX=0;SY=0;
+      S=Math.min(CW/390,CH/760);LW=CW/S;LH=CH/S;SX=0;SY=0;
     }else{
-      LW=390;LH=720;
-      S=Math.min(CW/LW,CH/LH);
-      SX=(CW-LW*S)/2;SY=(CH-LH*S)/2;
+      LW=390;LH=720;S=Math.min(CW/LW,CH/LH);SX=(CW-LW*S)/2;SY=(CH-LH*S)/2;
     }
   }
   layout();
@@ -102,79 +124,138 @@ function layout(){
   if(viewMode==='ipad'){
     const bgH=LH,bgW=bgH*(4/3),bgX=(LW-bgW)/2,bgY=-36;
     L.bg={x:bgX,y:bgY,w:bgW,h:bgH};
-    L.wallY=bgY+bgH*0.69;
-    L.base=L.wallY+4;
-    L.hoopH=198;
-    L.hoopTop=L.base+12-L.hoopH;
-    L.hoopY=L.hoopTop+30;
-    L.rimY=L.hoopTop+L.hoopH*(136/426);
-    L.laneGap=175;
-    L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
+    L.wallY=bgY+bgH*0.69;L.base=L.wallY+4;
+    L.hoopH=198;L.hoopTop=L.base+12-L.hoopH;L.hoopY=L.hoopTop+30;L.rimY=L.hoopTop+L.hoopH*(136/426);
+    L.laneGap=175;L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
     L.playerY=492;
-    const bottomPad=Math.max(22,L.safeB+16);
-    const kw=64,kh=78,gap=8,x0=24;
+    const bottomPad=Math.max(22,L.safeB+16),kw=64,kh=78,gap=8,x0=24;
     L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-bottomPad,w:kw,h:kh}));
     L.shoot={x:LW-78,y:LH-bottomPad-kh/2,r:40};
-    L.viewBtn={x:LW-128,y:L.safeT+12,w:112,h:28};
+    L.viewBtn={x:LW-164,y:L.safeT+12,w:104,h:28};
+    L.setBtn={x:LW-54,y:L.safeT+12,w:42,h:28};
   }else{
     const bgH=590,bgW=bgH*(4/3),bgX=(LW-bgW)/2,bgY=370-bgH*0.69;
     L.bg={x:bgX,y:bgY,w:bgW,h:bgH};
-    L.wallY=370;
-    L.base=374;
-    L.hoopH=196;
-    L.hoopTop=L.base+12-L.hoopH;
-    L.hoopY=L.hoopTop+30;
-    L.rimY=L.hoopTop+L.hoopH*(136/426);
-    L.laneGap=Math.min(115,LW*0.28);
-    L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
-    const bottomPad=Math.max(74,54+L.safeB);
-    const kw=62,kh=80,gap=8,x0=14;
+    L.wallY=370;L.base=374;
+    L.hoopH=196;L.hoopTop=L.base+12-L.hoopH;L.hoopY=L.hoopTop+30;L.rimY=L.hoopTop+L.hoopH*(136/426);
+    L.laneGap=Math.min(115,LW*0.28);L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
+    const bottomPad=Math.max(74,54+L.safeB),kw=62,kh=80,gap=8,x0=14;
     L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-bottomPad,w:kw,h:kh}));
     L.shoot={x:LW-70,y:LH-bottomPad-kh/2,r:39};
     L.playerY=Math.min(L.keys[0].y-24,522);
-    L.viewBtn={x:LW-122,y:L.hudTop+54,w:110,h:26};
+    L.viewBtn={x:LW-156,y:L.hudTop+54,w:98,h:26};
+    L.setBtn={x:LW-52,y:L.hudTop+54,w:40,h:26};
   }
   if(typeof hoopMoveT!=='undefined'&&hoopMoveT<0)hoopX=L.lanes[hoopLane];
 }
 
-// ================== 本地排行榜 ==================
+// ================== 全服实时排行榜 + 本地缓存兜底 ==================
 const LB_DEFAULTS={
   easy:[
-    {name:'街球王阿酷',score:115},{name:'灌篮大胖',score:85},
-    {name:'闪电小美',score:60},{name:'捣蛋小浣熊',score:38},{name:'公园老爷爷',score:20}
+    {name:'街球王阿酷',score:115,gender:'boy',isNpc:true},{name:'灌篮大胖',score:85,gender:'boy',isNpc:true},
+    {name:'闪电小美',score:60,gender:'girl',isNpc:true},{name:'捣蛋小浣熊',score:38,gender:'boy',isNpc:true},
+    {name:'公园老爷爷',score:20,gender:'boy',isNpc:true}
   ],
   challenge:[
-    {name:'街球王阿酷',score:95},{name:'灌篮大胖',score:70},
-    {name:'闪电小美',score:50},{name:'捣蛋小浣熊',score:30},{name:'公园老爷爷',score:15}
+    {name:'街球王阿酷',score:95,gender:'boy',isNpc:true},{name:'灌篮大胖',score:70,gender:'boy',isNpc:true},
+    {name:'闪电小美',score:50,gender:'girl',isNpc:true},{name:'捣蛋小浣熊',score:30,gender:'boy',isNpc:true},
+    {name:'公园老爷爷',score:15,gender:'boy',isNpc:true}
   ]
 };
-function lbKey(m){return 'ddb_lb_'+m+'_v2';}
-function getLeaderboard(m){
+const lbCache={easy:null,challenge:null};
+const lbOnline={easy:false,challenge:false};
+let lbLoading=false,lbSubmitting=false;
+
+function lbKey(m){return 'ddb_lb_'+m+'_v3';}
+function getLocalLB(m){
   try{
     const raw=localStorage.getItem(lbKey(m));
     if(raw){const arr=JSON.parse(raw);if(Array.isArray(arr)&&arr.length)return arr;}
   }catch(e){}
   return LB_DEFAULTS[m].map(x=>({...x}));
 }
-function saveLeaderboard(m,arr){try{localStorage.setItem(lbKey(m),JSON.stringify(arr));}catch(e){}}
+function saveLocalLB(m,arr){try{localStorage.setItem(lbKey(m),JSON.stringify(arr));}catch(e){}}
+function getLeaderboard(m){return lbCache[m]||getLocalLB(m);}
+
 function resetLeaderboard(m){
   const fresh=LB_DEFAULTS[m].map(x=>({...x}));
-  saveLeaderboard(m,fresh);
-  return fresh;
+  saveLocalLB(m,fresh);
+  if(!lbOnline[m])lbCache[m]=fresh;
+  return getLeaderboard(m);
 }
-function recordScore(m,sc){
+
+async function fetchGlobalLeaderboard(m){
+  if(typeof fetch!=='function')return getLeaderboard(m);
+  lbLoading=true;
+  try{
+    const res=await fetch(`${API_URL}?mode=${m}`,{cache:'no-store'});
+    if(!res.ok)throw new Error('http_'+res.status);
+    const data=await res.json();
+    if(data&&Array.isArray(data.list)){
+      lbCache[m]=data.list;lbOnline[m]=Boolean(data.online);
+      saveLocalLB(m,data.list);
+    }
+  }catch(e){
+    lbOnline[m]=false;
+    if(!lbCache[m])lbCache[m]=getLocalLB(m);
+  }finally{lbLoading=false;}
+  return getLeaderboard(m);
+}
+
+function recordLocalScore(m,sc,name,gender){
   const list=getLeaderboard(m).map(x=>({...x}));
-  const entry={name:'绿鞋少年(你)',score:sc,isPlayer:true,ts:Date.now()+Math.random()};
+  const id=Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  const entry={id,name,score:sc,gender,isPlayer:true,ts:Date.now()};
   list.push(entry);
-  list.sort((a,b)=>(b.score-a.score)||(a.ts===entry.ts?-1:(b.ts===entry.ts?1:0)));
-  const top5=list.slice(0,5);
-  saveLeaderboard(m,top5);
-  const idx=top5.findIndex(x=>x.ts===entry.ts);
-  return {rank:idx>=0?idx+1:0,ts:entry.ts};
+  list.sort((a,b)=>(b.score-a.score)||(a.id===id?-1:(b.id===id?1:0)));
+  const top=list.slice(0,10);
+  lbCache[m]=top;saveLocalLB(m,top);
+  const idx=top.findIndex(x=>x.id===id);
+  return {rank:idx>=0?idx+1:0,id};
+}
+
+async function submitGlobalScore(customName){
+  if(lbSubmitting||scene!=='end'||endInfo.submitted)return;
+  const clean=String(customName||'').replace(/<[^>]*>/g,'').trim().slice(0,12)||getDisplayName();
+  setPlayerName(clean);
+  syncSettingsUI();
+  lbSubmitting=true;
+  updateSubmitBarUI();
+
+  const localRes=recordLocalScore(mode,st.score,clean,playerGender);
+  endInfo.entryId=localRes.id;
+  endInfo.rank=localRes.rank;
+  if(typeof fetch==='function'){
+    try{
+      const res=await fetch(API_URL,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({mode,name:clean,score:st.score,gender:playerGender})
+      });
+      if(res.ok){
+        const data=await res.json();
+        if(data&&data.ok&&Array.isArray(data.list)){
+          lbCache[mode]=data.list;lbOnline[mode]=true;
+          saveLocalLB(mode,data.list);
+          endInfo.rank=data.rank||0;
+          endInfo.entryId=data.entry?data.entry.id:localRes.id;
+        }
+      }
+    }catch(e){lbOnline[mode]=false;}
+  }
+  endInfo.submitted=true;
+  lbSubmitting=false;
+  const newOutcome=endInfo.rank===1?'champ':(endInfo.rank>=2&&endInfo.rank<=5?'win':'fail');
+  if(newOutcome==='champ'&&endInfo.outcome!=='champ'){
+    endInfo.outcome='champ';endInfo.rocketLaunched=false;time=0;SFX.champStart();confetti();
+  }else{
+    endInfo.outcome=newOutcome;
+  }
+  updateSubmitBarUI();
 }
 
 // ================== 游戏状态 ==================
-let scene='menu',mode='challenge',time=0,playTime=0;
+let scene='menu',mode='challenge',time=0,playTime=0,paused=false;
 let facing=1,hoopLane=1,hoopFromLane=1,hoopX=0,hoopFrom=0,hoopTo=0,hoopMoveT=-1;
 const prank={state:'idle',timer:0,next:6,target:1,mood:'smirk',moodT:0,say:'',sayT:0,moveDur:.5};
 const meter={pos:.1,dir:1,target:.5,pause:0,flashT:0,flashPos:.5,flashType:''};
@@ -184,25 +265,23 @@ let cutIn={imgKey:'happy',t:0,dur:0,text:''};
 let balls=[],parts=[],pops=[],uiBtns=[];
 let st={score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,shots:0,pStreak:0,fire:false};
 let shake=0,feverT=0,beatPulse=0,lastCount=-1,netT=0;
-let showLB=false,lbTab='challenge';
-let endInfo={rank:0,ts:0,outcome:'fail',rocketLaunched:false,fwTimer:0};
+let showLB=false,lbTab='challenge',settingsOpen=false;
+let endInfo={rank:0,entryId:'',outcome:'fail',rocketLaunched:false,fwTimer:0,submitted:false};
 const player={enter:0,shotT:0,cheerT:0,sadT:0};
 
 const diff=()=>clamp(playTime/DURATION);
 
-function triggerCutIn(imgKey,text,dur=1.2){
-  cutIn={imgKey,text,t:0,dur};
-}
+function triggerCutIn(imgKey,text,dur=1.2){cutIn={imgKey,text,t:0,dur};}
 
 function startTransition(label,cb){
   if(curtain.phase!=='none')return;
-  showLB=false;
+  showLB=false;closeSettings(true);hideSubmitBar();
   curtain.phase='closing';curtain.t=0;curtain.label=label;curtain.cb=cb;
   SFX.curtainClose();
 }
 
 function startGame(m){
-  mode=m;scene='intro';time=0;playTime=0;
+  mode=m;scene='intro';time=0;playTime=0;paused=false;
   facing=1;hoopLane=1;hoopFromLane=1;hoopMoveT=-1;hoopX=L.lanes[1];
   Object.assign(prank,{state:'idle',next:6,mood:'smirk',moodT:0,say:'嘿嘿，准备接招吧！',sayT:2.8});
   Object.assign(meter,{pos:.1,dir:1,target:.5,pause:0,flashT:0,flashPos:.5,flashType:''});
@@ -212,16 +291,115 @@ function startGame(m){
   st={score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,shots:0,pStreak:0,fire:false};
   player.enter=0;player.shotT=player.cheerT=player.sadT=0;
   lastCount=-1;feverT=0;netT=0;BGM.reset();
+  hideSubmitBar();
+  fetchGlobalLeaderboard(m);
+}
+
+function computePreviewRank(m,sc){
+  const list=getLeaderboard(m);
+  let r=1;
+  for(const item of list){if(item.score>sc)r++;}
+  return r<=10?r:0;
 }
 
 function finish(){
-  scene='end';time=0;shootCool=0;
-  const res=recordScore(mode,st.score);
-  const outcome=res.rank===1?'champ':(res.rank>=2?'win':'fail');
-  endInfo={rank:res.rank,ts:res.ts,outcome,rocketLaunched:false,fwTimer:0};
-  if(outcome==='fail'){SFX.sadEnd();}
+  scene='end';time=0;shootCool=0;paused=false;
+  const r=computePreviewRank(mode,st.score);
+  const outcome=r===1?'champ':(r>=2&&r<=5?'win':'fail');
+  endInfo={rank:r,entryId:'',outcome,rocketLaunched:false,fwTimer:0,submitted:false};
+  if(outcome==='fail')SFX.sadEnd();
   else if(outcome==='win'){SFX.winEnd();confetti();}
   else{SFX.champStart();confetti();}
+  fetchGlobalLeaderboard(mode);
+}
+
+// ================== 设置弹窗与结算浮条 DOM 绑定 ==================
+const dom=typeof document!=='undefined'?{
+  overlay:document.getElementById('settingsOverlay'),
+  title:document.getElementById('settingsTitle'),
+  nameInput:document.getElementById('nameInput'),
+  boyBtn:document.getElementById('genderBoyBtn'),
+  girlBtn:document.getElementById('genderGirlBtn'),
+  soundBtn:document.getElementById('setSoundBtn'),
+  viewBtn:document.getElementById('setViewBtn'),
+  btnResume:document.getElementById('btnResume'),
+  btnRestart:document.getElementById('btnRestart'),
+  btnQuit:document.getElementById('btnQuit'),
+  btnSaveClose:document.getElementById('btnSaveClose'),
+  submitBar:document.getElementById('scoreSubmitBar'),
+  submitTip:document.getElementById('submitTip'),
+  submitInput:document.getElementById('submitNameInput'),
+  submitBtn:document.getElementById('submitScoreBtn')
+}:{};
+
+function syncSettingsUI(){
+  if(!dom.overlay)return;
+  if(dom.nameInput&&dom.nameInput.value!==playerName)dom.nameInput.value=playerName;
+  if(dom.boyBtn)dom.boyBtn.classList.toggle('active',playerGender==='boy');
+  if(dom.girlBtn)dom.girlBtn.classList.toggle('active',playerGender==='girl');
+  if(dom.soundBtn)dom.soundBtn.textContent=muted?'🔇 声音：关':'🔊 声音：开';
+  if(dom.viewBtn)dom.viewBtn.textContent=viewMode==='phone'?'📱 画幅：手机':'📟 画幅：iPad';
+  const inGame=(scene==='play'||scene==='intro'||scene==='over');
+  if(dom.title)dom.title.textContent=inGame?'⏸ 游戏暂停 · 系统设置':'⚙️ 系统设置';
+  if(dom.btnResume)dom.btnResume.style.display=inGame?'block':'none';
+  if(dom.btnRestart)dom.btnRestart.style.display=inGame?'block':'none';
+  if(dom.btnQuit)dom.btnQuit.style.display=inGame?'block':'none';
+  if(dom.btnSaveClose)dom.btnSaveClose.style.display=inGame?'none':'block';
+}
+
+function openSettings(){
+  settingsOpen=true;
+  if(scene==='play'||scene==='intro')paused=true;
+  syncSettingsUI();
+  if(dom.overlay)dom.overlay.classList.add('show');
+}
+function closeSettings(silent=false){
+  settingsOpen=false;paused=false;
+  if(dom.nameInput&&!silent)setPlayerName(dom.nameInput.value);
+  if(dom.overlay)dom.overlay.classList.remove('show');
+}
+function restartFromPause(){
+  if(dom.nameInput)setPlayerName(dom.nameInput.value);
+  closeSettings(true);
+  startTransition('重新挑战!',()=>startGame(mode));
+}
+function quitToMenu(){
+  if(dom.nameInput)setPlayerName(dom.nameInput.value);
+  closeSettings(true);
+  startTransition('回到街头',()=>{scene='menu';time=0;});
+}
+function hideSubmitBar(){if(dom.submitBar)dom.submitBar.classList.remove('show');if(dom.submitInput)delete dom.submitInput.dataset.edited;}
+function updateSubmitBarUI(){
+  if(!dom.submitBar)return;
+  const delay=endInfo.outcome==='champ'?3.3:1.45;
+  const shouldShow=(scene==='end'&&!settingsOpen&&time>=delay+0.35&&!endInfo.submitted);
+  dom.submitBar.classList.toggle('show',shouldShow);
+  if(shouldShow){
+    if(dom.submitInput&&!dom.submitInput.dataset.edited){dom.submitInput.value=playerName||defaultName();}
+    if(dom.submitBtn){
+      dom.submitBtn.disabled=lbSubmitting;
+      dom.submitBtn.textContent=lbSubmitting?'提交中...':'🏆 上榜';
+    }
+    if(dom.submitTip){
+      dom.submitTip.textContent=endInfo.rank>0
+        ?`🎯 本局 ${st.score} 分（预计第 ${endInfo.rank} 名），输入名字上全服榜！`
+        :`🎯 本局 ${st.score} 分，留个名字记录成绩吧！`;
+    }
+  }
+}
+
+if(dom.overlay){
+  dom.nameInput.addEventListener('input',e=>setPlayerName(e.target.value));
+  dom.boyBtn.addEventListener('click',()=>{SFX.tap();setGender('boy');});
+  dom.girlBtn.addEventListener('click',()=>{SFX.tap();setGender('girl');});
+  dom.soundBtn.addEventListener('click',()=>{muted=!muted;if(!muted)ac();SFX.tap();syncSettingsUI();});
+  dom.viewBtn.addEventListener('click',()=>{SFX.tap();toggleViewMode();});
+  dom.btnResume.addEventListener('click',()=>{SFX.tap();closeSettings();});
+  dom.btnRestart.addEventListener('click',()=>{SFX.tap();restartFromPause();});
+  dom.btnQuit.addEventListener('click',()=>{SFX.tap();quitToMenu();});
+  dom.btnSaveClose.addEventListener('click',()=>{SFX.tap();closeSettings();});
+  dom.submitInput.addEventListener('input',()=>{dom.submitInput.dataset.edited='1';});
+  dom.submitBtn.addEventListener('click',()=>{SFX.tap();submitGlobalScore(dom.submitInput.value);});
 }
 
 // ================== 特效 ==================
@@ -239,7 +417,7 @@ function flame(b){
   parts.push({x:b.x+rand(-4,4),y:b.y+rand(-4,4),vx:rand(-25,25),vy:rand(-50,-10),g:-60,life:.35,t:0,c:pick(['#ff8a00','#ffd23f','#ff3d00']),s:rand(4,8)*(b.r/15),shrink:true});
 }
 
-// ================== 方向与力度条判定（含冷却防连点） ==================
+// ================== 方向与力度条判定 ==================
 function isDirMatch(){
   if(mode==='easy')return true;
   if(hoopMoveT<0)return facing===hoopLane;
@@ -248,21 +426,14 @@ function isDirMatch(){
   if(remain<=0.20&&facing===prank.target)return true;
   return false;
 }
-
 function setFacing(i){
-  if(mode!=='challenge')return;
+  if(mode!=='challenge'||paused)return;
   if(scene!=='play'&&scene!=='intro')return;
   facing=i;SFX.key(i);
 }
-
 function shoot(){
-  if(scene!=='play')return;
-  if(shootCool>0){
-    SFX.coolBlocked();
-    shootBlockedT=0.16;
-    vib(4);
-    return;
-  }
+  if(scene!=='play'||paused)return;
+  if(shootCool>0){SFX.coolBlocked();shootBlockedT=0.16;vib(4);return;}
   const d=Math.abs(meter.pos-meter.target);
   const j=d<=perfHalf()?'perfect':(d<=goodHalf()?'good':'miss');
   shootCool=SHOOT_COOLDOWN;
@@ -440,8 +611,9 @@ function updateEndFX(dt){
 }
 
 function update(dt){
-  time+=dt;
   updateCurtain(dt);
+  if(paused){return;}
+  time+=dt;
   for(const p of parts){p.t+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.rot!==undefined)p.rot+=p.vr*dt;}
   parts=parts.filter(p=>p.t<p.life);
   for(const p of pops){p.t+=dt;p.y+=p.vy*dt;}
@@ -473,6 +645,7 @@ function update(dt){
     if(time>1.6)finish();
   }else if(scene==='end'){
     updateEndFX(dt);
+    updateSubmitBarUI();
   }
   updatePrank(dt);
   updateBalls(dt);
@@ -481,7 +654,7 @@ function update(dt){
 // ================== 输入 ==================
 function onDown(e){
   e.preventDefault();ac();
-  if(curtain.phase!=='none')return;
+  if(curtain.phase!=='none'||settingsOpen||paused)return;
   const x=(e.clientX-SX)/S,y=(e.clientY-SY)/S;
   for(const b of uiBtns){if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){SFX.tap();b.act();return;}}
   if(scene==='menu'||scene==='end')return;
@@ -494,9 +667,10 @@ function onDown(e){
 }
 
 cv.addEventListener('pointerdown',onDown,{passive:false});
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(!settingsOpen)e.preventDefault();},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
+  if(settingsOpen){if(e.key==='Escape')closeSettings();return;}
   if(e.repeat||curtain.phase!=='none')return;ac();
   const k=e.key.toLowerCase();
   if(scene==='menu'){
@@ -505,7 +679,11 @@ window.addEventListener('keydown',e=>{
     if(k==='2')startTransition('街头决战!',()=>startGame('challenge'));
     return;
   }
-  if(scene==='end'){if(k===' '||k==='enter'){e.preventDefault();startTransition('冲榜时间!',()=>startGame(mode));}return;}
+  if(scene==='end'){
+    if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+    if(k===' '||k==='enter'){e.preventDefault();startTransition('冲榜时间!',()=>startGame(mode));}return;
+  }
+  if(k==='escape'||k==='p'){openSettings();return;}
   if(k==='a'||k==='arrowleft')setFacing(0);
   else if(k==='s'||k==='w'||k==='arrowup'||k==='arrowdown')setFacing(1);
   else if(k==='d'||k==='arrowright')setFacing(2);
@@ -515,6 +693,8 @@ window.addEventListener('resize',resize);
 
 // ================== 启动主循环 ==================
 resize();hoopX=L.lanes[1];
+fetchGlobalLeaderboard('challenge');
+fetchGlobalLeaderboard('easy');
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;

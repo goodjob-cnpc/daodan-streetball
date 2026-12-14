@@ -91,7 +91,7 @@ function drawPortraitBox(key,cx,cy,w,h,sk=-10){
   ctx.fillStyle=key==='fire'?'#ff6b2b':(key==='cry'?'#425b84':'#ffb830');
   ctx.fill();
   ctx.save();ctx.clip();
-  const img=PORTRAITS[key];
+  const img=pPortrait(key);
   if(img&&img._ready){
     const sz=Math.max(w,h)*1.05;
     ctx.drawImage(img,cx-sz/2,cy-sz/2,sz,sz);
@@ -104,52 +104,56 @@ function drawPortraitBox(key,cx,cy,w,h,sk=-10){
   ctx.restore();
 }
 
-// ================== 手机 / iPad 画幅切换胶囊 ==================
+// ================== 手机 / iPad 画幅切换 + 系统设置按钮 ==================
 function drawViewToggle(){
   const b=L.viewBtn;
-  if(!b)return;
-  ctx.save();
-  rr(b.x,b.y+2,b.w,b.h,b.h/2);ctx.fillStyle=INK;ctx.fill();
-  rr(b.x,b.y,b.w,b.h,b.h/2);
-  const g=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
-  g.addColorStop(0,'#455373');g.addColorStop(1,'#252e47');
-  ctx.fillStyle=g;ctx.fill();
-  ctx.lineWidth=2.5;ctx.strokeStyle='#a8bdd8';ctx.stroke();
+  if(b){
+    ctx.save();
+    rr(b.x,b.y+2,b.w,b.h,b.h/2);ctx.fillStyle=INK;ctx.fill();
+    rr(b.x,b.y,b.w,b.h,b.h/2);
+    const g=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
+    g.addColorStop(0,'#455373');g.addColorStop(1,'#252e47');
+    ctx.fillStyle=g;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#a8bdd8';ctx.stroke();
 
-  const hw=(b.w-6)/2;
-  const onPhone=viewMode==='phone';
-  const ax=onPhone?b.x+3:b.x+3+hw;
-  rr(ax,b.y+3,hw,b.h-6,(b.h-6)/2);
-  const ag=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
-  ag.addColorStop(0,'#3be8ff');ag.addColorStop(1,'#168dc7');
-  ctx.fillStyle=ag;ctx.fill();
-  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
+    const hw=(b.w-6)/2,onPhone=viewMode==='phone',ax=onPhone?b.x+3:b.x+3+hw;
+    rr(ax,b.y+3,hw,b.h-6,(b.h-6)/2);
+    const ag=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
+    ag.addColorStop(0,'#3be8ff');ag.addColorStop(1,'#168dc7');
+    ctx.fillStyle=ag;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
 
-  txt('📱手机',b.x+3+hw/2,b.y+b.h/2+0.5,11,onPhone?'#fff':'#c6d4e6',{stroke:onPhone?INK:null,sw:2.5});
-  txt('iPad',b.x+3+hw*1.5,b.y+b.h/2+0.5,11,!onPhone?'#fff':'#c6d4e6',{stroke:!onPhone?INK:null,sw:2.5});
-  ctx.restore();
-  uiBtns.push({x:b.x-4,y:b.y-4,w:b.w+8,h:b.h+8,act:toggleViewMode});
+    txt('📱手机',b.x+3+hw/2,b.y+b.h/2+0.5,10.5,onPhone?'#fff':'#c6d4e6',{stroke:onPhone?INK:null,sw:2.5});
+    txt('iPad',b.x+3+hw*1.5,b.y+b.h/2+0.5,10.5,!onPhone?'#fff':'#c6d4e6',{stroke:!onPhone?INK:null,sw:2.5});
+    ctx.restore();
+    uiBtns.push({x:b.x-2,y:b.y-4,w:b.w+4,h:b.h+8,act:toggleViewMode});
+  }
+  const s=L.setBtn;
+  if(s){
+    ctx.save();
+    rr(s.x,s.y+2,s.w,s.h,s.h/2);ctx.fillStyle=INK;ctx.fill();
+    rr(s.x,s.y,s.w,s.h,s.h/2);
+    ctx.fillStyle='#3b4875';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
+    txt('⚙️',s.x+s.w/2,s.y+s.h/2+0.5,14,'#fff');
+    ctx.restore();
+    uiBtns.push({x:s.x-2,y:s.y-4,w:s.w+4,h:s.h+8,act:openSettings});
+  }
 }
 
 // ================== 方案 A：手绘黄昏涂鸦街头球场 ==================
 function drawCourt(){
   const bg=SPRITES.court_bg;
   if(bg&&bg._ready&&L.bg){
-    // 上方天空与下方水泥地无缝延展
     ctx.fillStyle='#5c3168';ctx.fillRect(0,0,LW,Math.max(0,L.bg.y+2));
     const fg=ctx.createLinearGradient(0,L.bg.y+L.bg.h-20,0,LH);
     fg.addColorStop(0,'#3d4352');fg.addColorStop(1,'#2c303c');
     ctx.fillStyle=fg;ctx.fillRect(0,L.bg.y+L.bg.h-2,LW,LH-(L.bg.y+L.bg.h)+4);
     ctx.drawImage(bg,L.bg.x,L.bg.y,L.bg.w,L.bg.h);
   }else{
-    // 兜底渐变（加载瞬间或无头环境）
     const wy=L.wallY;
     let g=ctx.createLinearGradient(0,0,0,wy);
     g.addColorStop(0,'#2e2256');g.addColorStop(.55,'#7e447d');g.addColorStop(1,'#f29c5c');
     ctx.fillStyle=g;ctx.fillRect(0,0,LW,wy);
     ctx.fillStyle='#3f4759';ctx.fillRect(0,wy,LW,LH-wy);
   }
-  // 随节拍微亮的天空聚光灯氛围
   for(const sx of [LW*.14,LW*.86]){
     const lg=ctx.createRadialGradient(sx,0,0,sx,0,LW*.45);
     lg.addColorStop(0,`rgba(255,220,150,${.08+.12*beatPulse})`);lg.addColorStop(1,'rgba(255,220,150,0)');
@@ -195,7 +199,7 @@ function drawHoopFront(x){
   }
 }
 
-// ================== 手绘红帽小浣熊 + 手绘日漫主角 ==================
+// ================== 手绘红帽小浣熊 + 男女主角切换 ==================
 function drawRaccoon(x,y,mood,t,run,look){
   const bounce=run?-Math.abs(Math.sin(t*18))*6:Math.sin(t*3)*1.5;
   const jitter=mood==='angry'?Math.sin(t*55)*2:0;
@@ -245,15 +249,13 @@ function drawPlayerBack(x,y,face,pose){
 
   const h=viewMode==='ipad'?146:156;
   if(pose==='shoot'){
-    const flip=(face===2);
-    if(drawSprite(SPRITES.player_shoot,x,y+jy,h,flip))return;
+    if(drawSprite(pSprite('shoot'),x,y+jy,h,face===2))return;
   }else if(pose==='cheer'){
-    if(drawSprite(SPRITES.player_cheer,x,y+jy,h,false))return;
+    if(drawSprite(pSprite('cheer'),x,y+jy,h,false))return;
   }else if(pose==='sad'){
-    if(drawSprite(SPRITES.player_cry,x,y+jy,h*0.86,false))return;
+    if(drawSprite(pSprite('cry'),x,y+jy,h*0.86,false))return;
   }else{
-    const flip=(face===0);
-    if(drawSprite(SPRITES.player_hold,x,y+jy,h,flip))return;
+    if(drawSprite(pSprite('hold'),x,y+jy,h,face===0))return;
   }
   ctx.fillStyle='#f8f7f2';circle(x,y-60+jy,22);ctx.fill();
 }
@@ -263,7 +265,7 @@ function drawPlayerFront(x,y,sc,mood='happy',o={}){
   const jy=mood==='cheer'?-Math.abs(Math.sin(time*7))*16:0;
   const jx=mood==='cry'?Math.sin(time*28)*2:0;
   ctx.fillStyle='rgba(0,0,0,.28)';ell(x,y+2,30*sc,8*sc);ctx.fill();
-  const img=mood==='cry'?SPRITES.player_cry:SPRITES.player_cheer;
+  const img=mood==='cry'?pSprite('cry'):pSprite('cheer');
   if(drawSprite(img,x+jx,y+jy,mood==='cry'?h*0.86:h,false)){
     if(o.crown){
       ctx.save();ctx.translate(x+jx,y+jy-h-4);ctx.scale(sc,sc);
@@ -297,7 +299,6 @@ function drawMeter(){
   const m=L.meter,gh=goodHalf(),ph=perfHalf();
   const inPerf=Math.abs(meter.pos-meter.target)<=ph;
   const inGood=Math.abs(meter.pos-meter.target)<=gh;
-  // 六边形铆钉金属漫画外框（还原概念图）
   ctx.save();
   if(inPerf&&scene==='play'){ctx.shadowColor='#ffe600';ctx.shadowBlur=18;}
   const x=m.x-10,y=m.y-5,w=m.w+20,h=m.h+10,bevel=12;
@@ -309,10 +310,8 @@ function drawMeter(){
   ctx.fillStyle=fg;ctx.fill();
   ctx.lineWidth=3;ctx.strokeStyle=inPerf?'#ffe600':INK;ctx.stroke();
   ctx.restore();
-  // 四角铆钉
   ctx.fillStyle='#eaf2fc';
   for(const rx of [m.x-1,m.x+m.w+1])for(const ry of [m.y+2,m.y+m.h-2]){circle(rx,ry,2);ctx.fill();}
-  // 内槽与 GOOD / PERFECT 发光带
   rr(m.x+4,m.y+1,m.w-8,m.h-2,6);
   ctx.fillStyle='#192038';ctx.fill();
   ctx.save();ctx.clip();
@@ -326,17 +325,14 @@ function drawMeter(){
   ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(px,m.y,pw,m.h*.32);
   ctx.fillStyle='#fff';ctx.fillRect(px,m.y,2,m.h);ctx.fillRect(px+pw-2,m.y,2,m.h);
   ctx.restore();
-  // GOOD / PERFECT 字样
   txt('GOOD',gx+(px-gx)/2,m.y+m.h/2+1,10.5,'#fff',{stroke:INK,sw:2.8});
   txt('GOOD',px+pw+(gx+gw-(px+pw))/2,m.y+m.h/2+1,10.5,'#fff',{stroke:INK,sw:2.8});
   txt('PERFECT',m.x+meter.target*m.w,m.y+m.h/2+1,11.5,'#fff',{stroke:'#8a3600',sw:3});
-  // 命中闪光印记
   if(meter.flashT>0){
     const fx=m.x+meter.flashPos*m.w,a=clamp(meter.flashT/.28);
     const fc=meter.flashType==='perfect'?'#ffe600':(meter.flashType==='good'?'#00e5ff':'#ff4d6d');
     ctx.fillStyle=fc;ctx.globalAlpha=a;rr(fx-5,m.y-6,10,m.h+12,5);ctx.fill();ctx.globalAlpha=1;
   }
-  // 火焰指针
   const ptrX=m.x+meter.pos*m.w;
   const pc=inPerf?'#ffe600':(inGood?'#00e5ff':'#ffffff');
   ctx.save();
@@ -408,8 +404,8 @@ function drawHUD(){
   ctx.fillStyle='#1f3563';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#5fc8ff';ctx.stroke();
   txt('SCORE',26,t+14,11,'#5ff2ff',{align:'left',stroke:INK,sw:2.5});
   txt(String(st.score),26,t+35,24,'#ffd23f',{align:'left',stroke:INK,sw:3.5});
-  const lb=getLeaderboard(mode),top1=lb[0].score,top5=lb[4].score;
-  let hint=st.score>top1?'👑 已登顶第1名！':(st.score>=top5?`距第1名差 ${top1-st.score+1} 分`:`再拿 ${top5-st.score} 分上榜!`);
+  const lb=getLeaderboard(mode),top1=lb[0].score,top5=(lb[4]?lb[4].score:lb[lb.length-1].score);
+  let hint=st.score>top1?'👑 已登顶第1名！':(st.score>=top5?`距第1名差 ${top1-st.score+1} 分`:`再拿 ${top5-st.score} 分进前5!`);
   txt(hint,14,t+62,12,st.score>top1?'#ffd23f':'#fff',{align:'left',stroke:INK,sw:3});
 
   const remain=scene==='intro'?DURATION:Math.max(0,DURATION-playTime);
@@ -470,7 +466,7 @@ function drawCurtain(){
   }
 }
 
-// ================== 粒子、弹窗与首页 ==================
+// ================== 粒子、全服榜单弹窗与首页 ==================
 function drawParts(){
   for(const p of parts){
     const a=1-p.t/p.life;ctx.globalAlpha=clamp(a);ctx.fillStyle=p.c;
@@ -491,33 +487,36 @@ function drawPops(){
 }
 
 function drawLeaderboardModal(){
-  ctx.fillStyle='rgba(8,8,28,.72)';ctx.fillRect(0,0,LW,LH);
-  const w=Math.min(340,LW-28),h=465,x=L.cx-w/2,y=Math.max(L.safeT+20,(LH-h)/2);
+  ctx.fillStyle='rgba(8,8,28,.75)';ctx.fillRect(0,0,LW,LH);
+  const w=Math.min(346,LW-24),h=512,x=L.cx-w/2,y=Math.max(L.safeT+12,(LH-h)/2);
   rr(x,y,w,h,22);ctx.fillStyle='#1f2654';ctx.fill();ctx.lineWidth=3.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
-  txt('🏆 街头篮球榜单',L.cx,y+32,23,'#ffd23f',{stroke:INK,sw:5});
+  txt('🏆 全服街头排行榜',L.cx,y+28,21,'#ffd23f',{stroke:INK,sw:5});
+  const badge=lbLoading?'🔄 正在同步全服榜单...':(lbOnline[lbTab]?'🌐 全服实时榜（已同步）':'📱 本地缓存榜（离线兜底）');
+  txt(badge,L.cx,y+52,11.5,lbOnline[lbTab]?'#7dff6b':'#ffd23f',{weight:'700'});
   const tw=(w-48)/2;
   [['easy','入门模式'],['challenge','挑战模式']].forEach(([k,lb],i)=>{
-    const bx=x+20+i*(tw+8),by=y+60,on=lbTab===k;
-    rr(bx,by,tw,36,10);ctx.fillStyle=on?'#38e8ff':'rgba(255,255,255,.12)';ctx.fill();
-    txt(lb,bx+tw/2,by+18,14,on?'#11173b':'#fff');
-    uiBtns.push({x:bx,y:by,w:tw,h:36,act:()=>{lbTab=k;}});
+    const bx=x+20+i*(tw+8),by=y+68,on=lbTab===k;
+    rr(bx,by,tw,34,10);ctx.fillStyle=on?'#38e8ff':'rgba(255,255,255,.12)';ctx.fill();
+    txt(lb,bx+tw/2,by+17,13.5,on?'#11173b':'#fff');
+    uiBtns.push({x:bx,y:by,w:tw,h:34,act:()=>{lbTab=k;fetchGlobalLeaderboard(k);}});
   });
-  const list=getLeaderboard(lbTab);
+  const list=getLeaderboard(lbTab).slice(0,8);
   list.forEach((r,i)=>{
-    const ry=y+114+i*50;
-    rr(x+20,ry,w-40,42,10);
-    ctx.fillStyle=r.isPlayer?'rgba(255,210,63,.22)':'rgba(255,255,255,.08)';ctx.fill();
-    if(r.isPlayer){ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();}
-    const medal=['🥇','🥈','🥉','4','5'][i];
-    txt(medal,x+44,ry+21,i<3?20:15,i<3?'#fff':'#aab');
-    txt(r.name,x+70,ry+21,15,r.isPlayer?'#ffd23f':'#fff',{align:'left'});
-    txt(r.score+' 分',x+w-34,ry+21,16,r.isPlayer?'#ffd23f':'#7fdcff',{align:'right'});
+    const ry=y+112+i*38;
+    rr(x+18,ry,w-36,33,9);
+    const isMe=r.name===getDisplayName()&&!r.isNpc;
+    ctx.fillStyle=isMe?'rgba(255,210,63,.22)':'rgba(255,255,255,.08)';ctx.fill();
+    if(isMe){ctx.lineWidth=1.5;ctx.strokeStyle='#ffd23f';ctx.stroke();}
+    const medal=i<3?['🥇','🥈','🥉'][i]:String(i+1);
+    txt(medal,x+38,ry+16.5,i<3?17:13,i<3?'#fff':'#aab');
+    const gIcon=r.gender==='girl'?'👧':'👦';
+    txt(`${gIcon} ${r.name}`,x+58,ry+16.5,13.5,isMe?'#ffd23f':'#fff',{align:'left'});
+    txt(r.score+' 分',x+w-28,ry+16.5,14,isMe?'#ffd23f':'#7fdcff',{align:'right'});
   });
-  button(x+24,y+h-98,w-48,44,'关闭','','#3b4899',()=>{showLB=false;},{size:17,r:12});
-  const rw=110,rx=L.cx-rw/2,ry2=y+h-44;
-  rr(rx,ry2,rw,30,15);ctx.fillStyle='rgba(255,255,255,.1)';ctx.fill();
-  txt('重置榜单',L.cx,ry2+15,12,'rgba(255,255,255,.72)',{weight:'normal'});
-  uiBtns.push({x:rx,y:ry2,w:rw,h:30,act:()=>{resetLeaderboard(lbTab);}});
+  const half=(w-48)/2;
+  button(x+18,y+h-88,half,42,'🔄 刷新榜单','','#2f6fb5',()=>{fetchGlobalLeaderboard(lbTab);},{size:14,r:12,dark:'#1f4a7a'});
+  button(x+30+half,y+h-88,half,42,'关闭','','#3b4899',()=>{showLB=false;},{size:15,r:12,dark:'#252f6b'});
+  txt(`当前昵称：${getDisplayName()}（可在 ⚙️ 设置中修改）`,L.cx,y+h-22,11.5,'rgba(255,255,255,.72)',{weight:'normal'});
 }
 
 function drawMenu(){
@@ -529,21 +528,21 @@ function drawMenu(){
   ctx.save();ctx.translate(L.cx,oy+(compact?54:76)+bob);ctx.rotate(-.03);
   txt('捣蛋街头篮球',0,0,compact?36:40,'#ffd23f',{stroke:INK,sw:9});
   ctx.restore();
-  txt('左手钢琴方向 · 右手力度条节奏',L.cx,oy+(compact?96:124),15,'#7fdcff',{stroke:INK,sw:3.5});
+  txt(`欢迎 ${playerGender==='girl'?'👧':'👦'} ${getDisplayName()} · 左手方向 + 右手力度条`,L.cx,oy+(compact?96:124),14,'#7fdcff',{stroke:INK,sw:3.5});
   const charY=oy+(compact?235:278);
   drawPortraitBox('happy',L.cx-68,charY-48,compact?102:118,compact?102:118,-10);
   drawRaccoon(L.cx+80,charY+14,'smirk',time,false,-1);
   const bw=Math.min(316,LW-38),bx=L.cx-bw/2,btnY=oy+(compact?270:324);
   const lbE=getLeaderboard('easy'),lbC=getLeaderboard('challenge');
-  const myE=Math.max(0,...lbE.filter(r=>r.isPlayer).map(r=>r.score));
-  const myC=Math.max(0,...lbC.filter(r=>r.isPlayer).map(r=>r.score));
-  button(bx,btnY,bw,58,'入门模式',`单指踩条 · 固定篮筐　我的最高 ${myE}分`,'#28c77b',()=>startTransition('入门热身!',()=>startGame('easy')),{dark:'#188d55'});
-  button(bx,btnY+70,bw,58,'挑战模式',`双手配合 · 捣蛋鬼来捣乱　我的最高 ${myC}分`,'#ff6b2b',()=>startTransition('街头决战!',()=>startGame('challenge')),{dark:'#c93c0e'});
-  const half=(bw-12)/2;
-  button(bx,btnY+140,half,42,'🏆 街头榜单','','#3a4ab0',()=>{lbTab=mode;showLB=true;},{size:15,r:14,dark:'#25317d'});
-  button(bx+half+12,btnY+140,half,42,muted?'🔇 音效关':'🔊 音效开','','#4b4f78',()=>{muted=!muted;},{size:15,r:14,dark:'#313456'});
-  const tips=['盯紧顶部力度条：指针进入金区点击「投篮」','左手按 左/中/右 对准篮筐，冷却完再出手','登上第 1 名触发隐藏火箭彩蛋！'];
-  tips.forEach((s,i)=>txt(s,L.cx,btnY+212+i*22,12.5,i===2?'#ffd23f':'rgba(255,255,255,.88)',{weight:'600',stroke:INK,sw:3}));
+  const topE=lbE[0]?lbE[0].score:0,topC=lbC[0]?lbC[0].score:0;
+  button(bx,btnY,bw,58,'入门模式',`单指踩条 · 固定篮筐　全服第1名 ${topE}分`,'#28c77b',()=>startTransition('入门热身!',()=>startGame('easy')),{dark:'#188d55'});
+  button(bx,btnY+70,bw,58,'挑战模式',`双手配合 · 捣蛋鬼来捣乱　全服第1名 ${topC}分`,'#ff6b2b',()=>startTransition('街头决战!',()=>startGame('challenge')),{dark:'#c93c0e'});
+  const third=(bw-16)/3;
+  button(bx,btnY+140,third,42,'🏆 全服榜','','#3a4ab0',()=>{lbTab=mode;showLB=true;fetchGlobalLeaderboard(lbTab);},{size:13.5,r:12,dark:'#25317d'});
+  button(bx+third+8,btnY+140,third,42,'⚙️ 设置','','#7042b8',openSettings,{size:13.5,r:12,dark:'#4c2985'});
+  button(bx+(third+8)*2,btnY+140,third,42,muted?'🔇 静音':'🔊 音效','','#4b4f78',()=>{muted=!muted;},{size:13.5,r:12,dark:'#313456'});
+  const tips=['盯紧顶部力度条：指针进入金区点击「投篮」','点右上 ⚙️ 可随时暂停、重开、改名或切换男女主角','打完输入名字上传全服实时榜，第 1 名有火箭彩蛋！'];
+  tips.forEach((s,i)=>txt(s,L.cx,btnY+210+i*22,12,i===2?'#ffd23f':'rgba(255,255,255,.88)',{weight:'600',stroke:INK,sw:3}));
   if(showLB)drawLeaderboardModal();
 }
 
@@ -560,9 +559,8 @@ function drawRocket(x,y,sc,flameOn,shakeOn){
   if(rImg&&rImg._ready){
     const dh=240,dw=dh*(rImg.width/rImg.height);
     ctx.drawImage(rImg,-dw/2,-dh*.58,dw,dh);
-    // 舱窗贴入主角微笑特写
     ctx.save();circle(0,-dh*.22,15);ctx.clip();
-    const p=PORTRAITS.fire||PORTRAITS.happy;
+    const p=pPortrait('fire')||pPortrait('happy');
     if(p&&p._ready)ctx.drawImage(p,-17,-dh*.22-17,34,34);
     ctx.restore();
     ctx.restore();
@@ -655,40 +653,41 @@ function drawEnd(){
   const delay=endInfo.outcome==='champ'?3.3:1.45;
   const showT=clamp((time-delay)/.45);
   if(showT<=0)return;
-  const w=Math.min(336,LW-26),h=490,x=L.cx-w/2;
-  const targetY=Math.max(L.safeT+16,(LH-h)/2);
+  const w=Math.min(340,LW-24),h=500,x=L.cx-w/2;
+  const topOffset=endInfo.submitted?16:74;
+  const targetY=Math.max(L.safeT+topOffset,Math.min(LH-h-14,(LH-h)/2+26));
   const y=lerp(LH+40,targetY,ease(showT));
   ctx.save();
-  rr(x,y,w,h,24);ctx.fillStyle='rgba(24,26,68,.93)';ctx.fill();
+  rr(x,y,w,h,24);ctx.fillStyle='rgba(24,26,68,.94)';ctx.fill();
   ctx.lineWidth=3.5;ctx.strokeStyle=endInfo.outcome==='fail'?'#6b82b8':'#ffd23f';ctx.stroke();
   const pKey=endInfo.outcome==='champ'?'fire':(endInfo.outcome==='win'?'happy':'cry');
-  drawPortraitBox(pKey,L.cx,y+44,74,74,-8);
-  const title=endInfo.outcome==='champ'?'👑 第 1 名 · 宇宙街球王!':(endInfo.outcome==='win'?`🎉 恭喜上榜 第 ${endInfo.rank} 名!`:'😭 差一点上榜，再来！');
-  txt(title,L.cx,y+98,19,endInfo.outcome==='fail'?'#a8c4ff':'#ffd23f',{stroke:INK,sw:5});
+  drawPortraitBox(pKey,L.cx,y+44,72,72,-8);
+  const title=endInfo.outcome==='champ'?'👑 第 1 名 · 宇宙街球王!':(endInfo.outcome==='win'?`🎉 全服第 ${endInfo.rank} 名!`:'😭 继续冲榜，再来一局！');
+  txt(title,L.cx,y+96,18.5,endInfo.outcome==='fail'?'#a8c4ff':'#ffd23f',{stroke:INK,sw:5});
   const thr=STARS[mode],nStar=thr.filter(v=>st.score>=v).length;
-  for(let i=0;i<3;i++)star(L.cx+(i-1)*42,y+128,15,i<nStar);
-  txt(String(st.score)+' 分',L.cx,y+166,38,'#fff',{stroke:INK,sw:6});
+  for(let i=0;i<3;i++)star(L.cx+(i-1)*42,y+124,14,i<nStar);
+  txt(String(st.score)+' 分',L.cx,y+160,36,'#fff',{stroke:INK,sw:6});
   const acc=st.shots?Math.round((st.perfect+st.good)/st.shots*100):0;
-  txt(`完美 ${st.perfect}  ·  进球 ${st.good}  ·  命中率 ${acc}%  ·  最高连击 ${st.maxCombo}`,L.cx,y+196,12,'#cde6ff',{weight:'600'});
-  const lb=getLeaderboard(mode);
+  txt(`完美 ${st.perfect}  ·  进球 ${st.good}  ·  命中率 ${acc}%  ·  最高连击 ${st.maxCombo}`,L.cx,y+190,11.5,'#cde6ff',{weight:'600'});
+  txt(lbOnline[mode]?'🌐 全服实时 Top 6':'📱 本地缓存 Top 6',L.cx,y+208,11,lbOnline[mode]?'#7dff6b':'#ffd23f',{weight:'700'});
+  const lb=getLeaderboard(mode).slice(0,6);
   lb.forEach((r,i)=>{
-    const ry=y+214+i*30;
-    const isCur=r.isPlayer&&r.ts===endInfo.ts;
-    rr(x+18,ry,w-36,26,7);
+    const ry=y+220+i*29;
+    const isCur=(endInfo.entryId&&r.id===endInfo.entryId);
+    rr(x+16,ry,w-32,25,7);
     ctx.fillStyle=isCur?'rgba(255,210,63,.26)':'rgba(255,255,255,.07)';ctx.fill();
     if(isCur){ctx.lineWidth=1.5;ctx.strokeStyle='#ffd23f';ctx.stroke();}
-    txt(['🥇','🥈','🥉','4','5'][i],x+36,ry+13,13,'#fff');
-    txt(r.name,x+56,ry+13,13,isCur?'#ffd23f':'#eef',{align:'left'});
-    txt(r.score+' 分',x+w-28,ry+13,13,isCur?'#ffd23f':'#7fdcff',{align:'right'});
+    txt(i<3?['🥇','🥈','🥉'][i]:String(i+1),x+34,ry+12.5,13,'#fff');
+    txt(`${r.gender==='girl'?'👧':'👦'} ${r.name}`,x+52,ry+12.5,12.5,isCur?'#ffd23f':'#eef',{align:'left'});
+    txt(r.score+' 分',x+w-26,ry+12.5,12.5,isCur?'#ffd23f':'#7fdcff',{align:'right'});
   });
-  button(x+22,y+h-104,w-44,44,'再来一局','','#ff6b2b',()=>startTransition('冲榜时间!',()=>startGame(mode)),{size:18,r:14,dark:'#c93c0e'});
-  button(x+22,y+h-52,w-44,40,'返回首页','','#3f4a96',()=>startTransition('回到街头',()=>{scene='menu';time=0;}),{size:16,r:14,dark:'#2a326e'});
+  button(x+22,y+h-100,w-44,42,'再来一局','','#ff6b2b',()=>startTransition('冲榜时间!',()=>startGame(mode)),{size:17,r:14,dark:'#c93c0e'});
+  button(x+22,y+h-50,w-44,38,'返回首页','','#3f4a96',()=>startTransition('回到街头',()=>{scene='menu';time=0;}),{size:15,r:14,dark:'#2a326e'});
   ctx.restore();
 }
 
 function draw(){
   uiBtns=[];
-  // 宽屏居中画框时的黄昏街头暗边背景
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const bg=ctx.createLinearGradient(0,0,0,CH);
   bg.addColorStop(0,'#1b1433');bg.addColorStop(.5,'#311f4c');bg.addColorStop(1,'#181b28');

@@ -1,0 +1,3 @@
+[build]
+  publish = "prototype"
+  functions = "netlify/functions"

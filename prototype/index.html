@@ -7,12 +7,79 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>捣蛋街头篮球 · 热血街球版</title>
 <style>
-html,body{margin:0;height:100%;background:#181430;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#181430;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
 canvas{display:block;position:fixed;left:0;top:0}
+.modal-mask{display:none;position:fixed;inset:0;z-index:20;background:rgba(10,10,30,.72);align-items:center;justify-content:center;padding:16px}
+.modal-mask.show{display:flex}
+.panel{width:min(360px,100%);background:#1f2654;border:3px solid #ffd23f;border-radius:20px;padding:18px 16px;color:#fff;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.panel h2{margin:0 0 12px;text-align:center;font-size:20px;color:#ffd23f;text-shadow:0 2px 0 #1a1625}
+.field-label{font-size:12px;color:#9ed8ff;font-weight:700;margin:10px 0 6px}
+.name-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:2px solid #5fc8ff;background:#121738;color:#fff;font-size:15px;font-weight:700;outline:none;-webkit-user-select:text;user-select:text}
+.name-input:focus{border-color:#ffd23f}
+.gender-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g-card{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;border:2px solid #45528a;background:#161c42;cursor:pointer;color:#dce6ff;font-weight:800;font-size:13px}
+.g-card.active{border-color:#ffd23f;background:#263973;color:#ffd23f;box-shadow:0 0 12px rgba(255,210,63,.35)}
+.g-card img{width:40px;height:40px;border-radius:8px;object-fit:cover;border:2px solid #1a1625}
+.opt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn{width:100%;padding:11px 12px;border-radius:12px;border:2px solid #fff;font-size:15px;font-weight:900;color:#fff;cursor:pointer;text-shadow:0 1px 0 #1a1625}
+.btn-sm{padding:9px 8px;font-size:13px;border-radius:10px;border:2px solid #9bb6e0;background:#2b386e}
+.btn-green{background:linear-gradient(#28c77b,#188d55)}
+.btn-orange{background:linear-gradient(#ff6b2b,#c93c0e)}
+.btn-blue{background:linear-gradient(#3f4a96,#2a326e)}
+.actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.submit-bar{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:18;width:min(344px,calc(100% - 20px));background:rgba(24,28,72,.96);border:2.5px solid #ffd23f;border-radius:14px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.55);color:#fff}
+.submit-bar.show{display:block}
+.submit-row{display:flex;gap:8px;align-items:center}
+.submit-row input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:2px solid #5fc8ff;background:#111636;color:#fff;font-size:14px;font-weight:700;outline:none;-webkit-user-select:text;user-select:text}
+.submit-row button{padding:8px 12px;border-radius:9px;border:2px solid #fff;background:linear-gradient(#ff8a00,#d94d00);color:#fff;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
+.submit-tip{font-size:11px;color:#9ed8ff;margin-bottom:5px;font-weight:700}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+
+<!-- 结算提交全服榜浮条 -->
+<div id="scoreSubmitBar" class="submit-bar">
+  <div id="submitTip" class="submit-tip">🌐 留下名字，把本局成绩送上全服实时排行榜！</div>
+  <div class="submit-row">
+    <input id="submitNameInput" type="text" maxlength="12" placeholder="输入你的名字" />
+    <button id="submitScoreBtn" type="button">🏆 上榜</button>
+  </div>
+</div>
+
+<!-- 系统设置 / 局内暂停弹窗 -->
+<div id="settingsOverlay" class="modal-mask">
+  <div class="panel">
+    <h2 id="settingsTitle">⚙️ 系统设置</h2>
+    <div class="field-label">玩家昵称（用于全服排行榜）</div>
+    <input id="nameInput" class="name-input" type="text" maxlength="12" placeholder="输入名字（最多12字）" />
+
+    <div class="field-label">选择主角形象</div>
+    <div class="gender-row">
+      <button id="genderBoyBtn" type="button" class="g-card">
+        <img src="assets/portrait_happy.jpg" alt="男生" />
+        <span>👦 男生<br><small>绿鞋少年</small></span>
+      </button>
+      <button id="genderGirlBtn" type="button" class="g-card">
+        <img src="assets/girl_portrait_happy.jpg" alt="女生" />
+        <span>👧 女生<br><small>绿鞋少女</small></span>
+      </button>
+    </div>
+
+    <div class="opt-row">
+      <button id="setSoundBtn" type="button" class="btn btn-sm">🔊 声音：开</button>
+      <button id="setViewBtn" type="button" class="btn btn-sm">📱 画幅：手机</button>
+    </div>
+
+    <div id="settingsActions" class="actions">
+      <button id="btnResume" type="button" class="btn btn-green">▶ 继续游戏</button>
+      <button id="btnRestart" type="button" class="btn btn-orange">🔄 重新开始</button>
+      <button id="btnQuit" type="button" class="btn btn-blue">🏠 退出到首页</button>
+      <button id="btnSaveClose" type="button" class="btn btn-green">✅ 保存并返回</button>
+    </div>
+  </div>
+</div>
+
 <script src="audio.js"></script>
 <script src="draw.js"></script>
 <script src="game.js"></script>
