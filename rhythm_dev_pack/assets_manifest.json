@@ -1,0 +1,55 @@
+{
+  "feature": "钢琴节奏 · 突破投篮 (Mode 4)",
+  "art_style": "方案 A · 热血日漫赛璐璐风（3.5 头身，粗黑描边）",
+  "target_directory": "prototype/assets/",
+  "new_sprites_and_ui": [
+    {
+      "key": "cat_defend",
+      "filename": "cat_defend.png",
+      "type": "transparent_png",
+      "recommended_size": "512x512",
+      "description": "阿狸小猫（白色运动发带、红色8号球衣、红白球鞋）压低重心张开双臂的防守滑步姿态",
+      "used_in": "rhythm.js -> drawRhythmCat() 状态 state === 'defend'"
+    },
+    {
+      "key": "cat_dizzy",
+      "filename": "cat_dizzy.png",
+      "type": "transparent_png",
+      "recommended_size": "512x512",
+      "description": "阿狸小猫被变向晃倒在地、头顶冒旋转星星与汗滴的吃晃姿态",
+      "used_in": "rhythm.js -> drawRhythmCat() 状态 state === 'dizzy'"
+    },
+    {
+      "key": "cat_block",
+      "filename": "cat_block.png",
+      "type": "transparent_png",
+      "recommended_size": "512x512",
+      "description": "阿狸小猫高高跃起伸爪封盖拦截的姿态",
+      "used_in": "rhythm.js -> drawRhythmCat() 状态 state === 'block'"
+    },
+    {
+      "key": "cat_portrait",
+      "filename": "cat_portrait.jpg",
+      "type": "jpg_card",
+      "recommended_size": "400x400",
+      "description": "阿狸小猫漫画特写头像（带橙色速度线背景），用于右侧 Cut-in 互动框与排行榜 NPC 头像",
+      "used_in": "draw.js / rhythm.js -> 右侧漫画 Cut-in 框 & 全服榜单第4名守关NPC"
+    },
+    {
+      "key": "prop_rhythm_notes",
+      "filename": "prop_rhythm_notes.png",
+      "type": "sprite_sheet_optional",
+      "recommended_size": "512x128",
+      "description": "左轨蓝音符球、中轨黄音符球、右轨绿音符球、Fever彩虹火焰音符球（已内置 Canvas 矢量高光绘制，可直接运行，亦可替换贴图）",
+      "used_in": "rhythm.js -> drawRhythmNotes()"
+    }
+  ],
+  "reused_existing_assets": [
+    "court_bg.jpg (全场横向视角缩放适配)",
+    "player_hold.png / player_shoot.png / player_cheer.png / player_cry.png",
+    "girl_hold.png / girl_shoot.png / girl_cheer.png / girl_cry.png",
+    "portrait_happy.jpg / portrait_fire.jpg / portrait_cry.jpg",
+    "girl_portrait_happy.jpg / girl_portrait_fire.jpg / girl_portrait_cry.jpg",
+    "prop_hoop.png / prop_fireball.png / prop_rocket.png / prop_trophy.png"
+  ]
+}

@@ -22,7 +22,19 @@ const NPCS = {
     { name: "捣蛋小浣熊", score: 30, gender: "boy", isNpc: true },
     { name: "公园老爷爷", score: 15, gender: "boy", isNpc: true },
   ],
+  rhythm: [
+    { name: "街球小旋风", score: 28500, gender: "boy", stars: 3, maxCombo: 12, isNpc: true },
+    { name: "琴键小能手", score: 24800, gender: "girl", stars: 3, maxCombo: 9, isNpc: true },
+    { name: "节奏小将", score: 21200, gender: "boy", stars: 2, maxCombo: 7, isNpc: true },
+    { name: "阿狸小猫", score: 18500, gender: "cat", stars: 2, maxCombo: 6, isNpc: true },
+    { name: "快乐投篮手", score: 15000, gender: "girl", stars: 2, maxCombo: 5, isNpc: true },
+  ],
 };
+
+const VALID_MODES = ["easy", "challenge", "rhythm"];
+function normalizeMode(raw) {
+  return VALID_MODES.includes(raw) ? raw : null;
+}
 
 function sanitizeName(raw) {
   return String(raw ?? "")
@@ -66,7 +78,7 @@ export default async (req) => {
   const store = getStore("streetball-leaderboard");
 
   if (req.method === "GET") {
-    const mode = url.searchParams.get("mode") === "easy" ? "easy" : "challenge";
+    const mode = normalizeMode(url.searchParams.get("mode")) || "challenge";
     try {
       const records = await loadTopRecords(store, mode);
       const list = mergeTop10(mode, records);
@@ -87,7 +99,7 @@ export default async (req) => {
       return Response.json({ ok: false, error: "invalid_json" }, { status: 400, headers: CORS });
     }
 
-    const mode = body.mode === "easy" ? "easy" : body.mode === "challenge" ? "challenge" : null;
+    const mode = normalizeMode(body.mode);
     if (!mode) {
       return Response.json({ ok: false, error: "invalid_mode" }, { status: 400, headers: CORS });
     }
@@ -98,17 +110,23 @@ export default async (req) => {
     }
 
     const scoreNum = Number(body.score);
-    if (!Number.isInteger(scoreNum) || scoreNum < 0 || scoreNum > 9999) {
+    if (!Number.isInteger(scoreNum) || scoreNum < 0 || scoreNum > 99999) {
       return Response.json({ ok: false, error: "invalid_score" }, { status: 400, headers: CORS });
     }
 
-    const gender = body.gender === "girl" ? "girl" : "boy";
+    const gender = body.gender === "girl" ? "girl" : (body.gender === "cat" ? "cat" : "boy");
     const ts = Date.now();
     const rand = Math.random().toString(36).slice(2, 7);
     const inv = String(99999 - scoreNum).padStart(5, "0");
     const key = `scores/${mode}/${inv}_${ts}_${rand}`;
     const id = `${ts}_${rand}`;
     const record = { id, name, score: scoreNum, gender, ts, isNpc: false };
+    if (Number.isInteger(Number(body.stars))) {
+      record.stars = Math.max(0, Math.min(3, Number(body.stars)));
+    }
+    if (Number.isInteger(Number(body.maxCombo))) {
+      record.maxCombo = Math.max(0, Math.min(999, Number(body.maxCombo)));
+    }
 
     await store.setJSON(key, record);
     const records = await loadTopRecords(store, mode);

@@ -33,7 +33,8 @@ if(typeof Image!=='undefined'){
     ['cry','assets/portrait_cry.jpg'],
     ['girl_happy','assets/girl_portrait_happy.jpg'],
     ['girl_fire','assets/girl_portrait_fire.jpg'],
-    ['girl_cry','assets/girl_portrait_cry.jpg']
+    ['girl_cry','assets/girl_portrait_cry.jpg'],
+    ['cat','assets/cat_portrait.jpg']
   ].forEach(([k,src])=>{
     const img=new Image();img.onload=()=>{img._ready=true;};img.src=src;PORTRAITS[k]=img;
   });
@@ -47,6 +48,9 @@ if(typeof Image!=='undefined'){
     ['girl_shoot','assets/girl_shoot.png'],
     ['girl_cheer','assets/girl_cheer.png'],
     ['girl_cry','assets/girl_cry.png'],
+    ['cat_defend','assets/cat_defend.png'],
+    ['cat_dizzy','assets/cat_dizzy.png'],
+    ['cat_block','assets/cat_block.png'],
     ['raccoon_idle','assets/raccoon_idle.png'],
     ['raccoon_push','assets/raccoon_push.png'],
     ['raccoon_angry','assets/raccoon_angry.png'],
@@ -160,10 +164,17 @@ const LB_DEFAULTS={
     {name:'街球王阿酷',score:95,gender:'boy',isNpc:true},{name:'灌篮大胖',score:70,gender:'boy',isNpc:true},
     {name:'闪电小美',score:50,gender:'girl',isNpc:true},{name:'捣蛋小浣熊',score:30,gender:'boy',isNpc:true},
     {name:'公园老爷爷',score:15,gender:'boy',isNpc:true}
+  ],
+  rhythm:[
+    {name:'街球小旋风',score:28500,gender:'boy',stars:3,maxCombo:12,isNpc:true},
+    {name:'琴键小能手',score:24800,gender:'girl',stars:3,maxCombo:9,isNpc:true},
+    {name:'节奏小将',score:21200,gender:'boy',stars:2,maxCombo:7,isNpc:true},
+    {name:'阿狸小猫',score:18500,gender:'cat',stars:2,maxCombo:6,isNpc:true},
+    {name:'快乐投篮手',score:15000,gender:'girl',stars:2,maxCombo:5,isNpc:true}
   ]
 };
-const lbCache={easy:null,challenge:null};
-const lbOnline={easy:false,challenge:false};
+const lbCache={easy:null,challenge:null,rhythm:null};
+const lbOnline={easy:false,challenge:false,rhythm:false};
 let lbLoading=false,lbSubmitting=false;
 
 function lbKey(m){return 'ddb_lb_'+m+'_v3';}
@@ -215,7 +226,7 @@ function recordLocalScore(m,sc,name,gender){
 }
 
 async function submitGlobalScore(customName){
-  if(lbSubmitting||scene!=='end'||endInfo.submitted)return;
+  if(lbSubmitting||(scene!=='end'&&scene!=='rhythm_end')||endInfo.submitted)return;
   const clean=String(customName||'').replace(/<[^>]*>/g,'').trim().slice(0,12)||getDisplayName();
   setPlayerName(clean);
   syncSettingsUI();
@@ -227,10 +238,12 @@ async function submitGlobalScore(customName){
   endInfo.rank=localRes.rank;
   if(typeof fetch==='function'){
     try{
+      const payload={mode,name:clean,score:st.score,gender:playerGender};
+      if(mode==='rhythm'&&typeof rhythm!=='undefined'){payload.stars=rhythm.stars;payload.maxCombo=rhythm.maxCombo;}
       const res=await fetch(API_URL,{
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({mode,name:clean,score:st.score,gender:playerGender})
+        body:JSON.stringify(payload)
       });
       if(res.ok){
         const data=await res.json();
@@ -339,7 +352,7 @@ function syncSettingsUI(){
   if(dom.girlBtn)dom.girlBtn.classList.toggle('active',playerGender==='girl');
   if(dom.soundBtn)dom.soundBtn.textContent=muted?'🔇 声音：关':'🔊 声音：开';
   if(dom.viewBtn)dom.viewBtn.textContent=viewMode==='phone'?'📱 画幅：手机':'📟 画幅：iPad';
-  const inGame=(scene==='play'||scene==='intro'||scene==='over'||scene==='pk_duel'||scene==='pk_speed');
+  const inGame=(scene==='play'||scene==='intro'||scene==='over'||scene==='pk_duel'||scene==='pk_speed'||scene==='rhythm_play');
   const isOnlinePk=(inGame&&scene.startsWith('pk_')&&!pk.isAI);
   if(dom.title)dom.title.textContent=inGame?(isOnlinePk?'⚙️ 联机设置（对局继续进行）':'⏸ 游戏暂停 · 系统设置'):'⚙️ 系统设置';
   if(dom.btnResume)dom.btnResume.style.display=inGame?'block':'none';
@@ -350,7 +363,7 @@ function syncSettingsUI(){
 
 function openSettings(){
   settingsOpen=true;
-  if(scene==='play'||scene==='intro'||((scene==='pk_duel'||scene==='pk_speed')&&pk.isAI))paused=true;
+  if(scene==='play'||scene==='intro'||scene==='rhythm_play'||((scene==='pk_duel'||scene==='pk_speed')&&pk.isAI))paused=true;
   syncSettingsUI();
   if(dom.overlay)dom.overlay.classList.add('show');
 }
@@ -363,6 +376,7 @@ function restartFromPause(){
   if(dom.nameInput)setPlayerName(dom.nameInput.value);
   closeSettings(true);
   if(scene==='pk_duel'||scene==='pk_speed'){pkRematch(pk.mode);return;}
+  if(scene==='rhythm_play'){startTransition('重新演奏!',()=>startRhythmGame(rhythm.selectedSongId));return;}
   startTransition('重新挑战!',()=>startGame(mode));
 }
 function quitToMenu(){
@@ -375,7 +389,7 @@ function hideSubmitBar(){if(dom.submitBar)dom.submitBar.classList.remove('show')
 function updateSubmitBarUI(){
   if(!dom.submitBar)return;
   const delay=endInfo.outcome==='champ'?3.3:1.45;
-  const shouldShow=(scene==='end'&&!settingsOpen&&time>=delay+0.35&&!endInfo.submitted);
+  const shouldShow=((scene==='end'||scene==='rhythm_end')&&!settingsOpen&&time>=delay+0.35&&!endInfo.submitted);
   dom.submitBar.classList.toggle('show',shouldShow);
   if(shouldShow){
     if(dom.submitInput&&!dom.submitInput.dataset.edited){dom.submitInput.value=playerName||defaultName();}
@@ -638,6 +652,11 @@ function update(dt){
 
   if(scene.startsWith('pk_')){
     updatePk(dt);
+  }else if(scene==='rhythm_play'){
+    updateRhythm(dt);
+  }else if(scene==='rhythm_end'){
+    updateEndFX(dt);
+    updateSubmitBarUI();
   }else if(scene==='intro'){
     player.enter=clamp(time/1.15);
     const ci=Math.floor((time-1.25)/.58);
@@ -663,7 +682,13 @@ function onDown(e){
   if(curtain.phase!=='none'||settingsOpen||paused||(typeof joinDom!=='undefined'&&joinDom.overlay&&joinDom.overlay.classList.contains('show')))return;
   const x=(e.clientX-SX)/S,y=(e.clientY-SY)/S;
   for(const b of uiBtns){if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){SFX.tap();b.act();return;}}
-  if(scene==='menu'||scene==='end'||scene==='pk_lobby'||scene==='pk_end')return;
+  if(scene==='menu'||scene==='end'||scene==='pk_lobby'||scene==='pk_end'||scene==='rhythm_lobby'||scene==='rhythm_end')return;
+  if(scene==='rhythm_play'){
+    for(let i=0;i<3;i++){const k=L.keys[i];
+      if(x>=k.x-10&&x<=k.x+k.w+6&&y>=k.y-20&&y<=k.y+k.h+14){rhythmHandleLane(i);return;}}
+    if(x>LW*.45)rhythmHandleShoot();
+    return;
+  }
   if(scene==='pk_duel'||scene==='pk_speed'){
     for(let i=0;i<3;i++){const k=L.keys[i];
       if(x>=k.x-10&&x<=k.x+k.w+6&&y>=k.y-20&&y<=k.y+k.h+14){pkSetFacing(i);return;}}
@@ -691,17 +716,29 @@ window.addEventListener('keydown',e=>{
     if(k==='1')startTransition('入门热身!',()=>startGame('easy'));
     if(k==='2')startTransition('街头决战!',()=>startGame('challenge'));
     if(k==='3')startTransition('街头联机!',()=>openPkLobby('duel'));
+    if(k==='4')startTransition('节奏选曲!',openRhythmLobby);
+    return;
+  }
+  if(scene==='rhythm_lobby'){
+    if(k==='escape')startTransition('回到街头',()=>{scene='menu';time=0;});
     return;
   }
   if(scene==='pk_lobby'||scene==='pk_end'){
     if(k==='escape'){if(scene==='pk_lobby')startTransition('回到街头',()=>{pkLeaveRoom();scene='menu';time=0;});}
     return;
   }
-  if(scene==='end'){
+  if(scene==='end'||scene==='rhythm_end'){
     if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
-    if(k===' '||k==='enter'){e.preventDefault();startTransition('冲榜时间!',()=>startGame(mode));}return;
+    if(k===' '||k==='enter'){e.preventDefault();if(scene==='rhythm_end')startTransition('再来一首!',()=>startRhythmGame(rhythm.selectedSongId));else startTransition('冲榜时间!',()=>startGame(mode));}return;
   }
   if(k==='escape'||k==='p'){openSettings();return;}
+  if(scene==='rhythm_play'){
+    if(k==='a'||k==='arrowleft')rhythmHandleLane(0);
+    else if(k==='s'||k==='w'||k==='arrowup'||k==='arrowdown')rhythmHandleLane(1);
+    else if(k==='d'||k==='arrowright')rhythmHandleLane(2);
+    else if(k===' '||k==='j'||k==='k'||k==='enter'){e.preventDefault();rhythmHandleShoot();}
+    return;
+  }
   if(scene==='pk_duel'||scene==='pk_speed'){
     if(k==='a'||k==='arrowleft')pkSetFacing(0);
     else if(k==='s'||k==='w'||k==='arrowup'||k==='arrowdown')pkSetFacing(1);
@@ -720,6 +757,7 @@ window.addEventListener('resize',resize);
 resize();hoopX=L.lanes[1];
 fetchGlobalLeaderboard('challenge');
 fetchGlobalLeaderboard('easy');
+fetchGlobalLeaderboard('rhythm');
 if(typeof location!=='undefined'&&location.search){
   try{
     const rc=new URLSearchParams(location.search).get('room');

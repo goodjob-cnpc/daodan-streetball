@@ -155,6 +155,72 @@ const SFX={
   clash(){noise(0.22,0.25,1200);tone(280,0.16,'sawtooth',0.14,0,240);tone(560,0.18,'triangle',0.14,0.05)},
   block(){noise(0.24,0.34,900);tone(190,0.2,'sawtooth',0.18,0,-110);tone(120,0.16,'sine',0.2,0.02,-50)},
   rimSuspense(){tone(370,0.08,'square',0.12);tone(350,0.08,'square',0.11,0.34);tone(420,0.06,'triangle',0.1,0.68)},
-  oppAlert(){tone(880,0.07,'triangle',0.09);tone(1174.66,0.1,'triangle',0.09,0.06)}
+  oppAlert(){tone(880,0.07,'triangle',0.09);tone(1174.66,0.1,'triangle',0.09,0.06)},
+  // ================== 第四玩法：钢琴音符与节奏突破音效 ==================
+  playPianoNote(midiNote,duration=0.42,volume=0.45){
+    if(muted)return;
+    const ctx=ac();if(!ctx||ctx.state==='closed')return;
+    const now=ctx.currentTime,freq=440*Math.pow(2,(midiNote-69)/12);
+    const o1=ctx.createOscillator(),o2=ctx.createOscillator(),hg=ctx.createGain(),mg=ctx.createGain();
+    o1.type='triangle';o1.frequency.setValueAtTime(freq,now);
+    o2.type='sine';o2.frequency.setValueAtTime(freq*2,now);
+    hg.gain.setValueAtTime(0.28,now);
+    mg.gain.setValueAtTime(0.0001,now);
+    mg.gain.linearRampToValueAtTime(volume*0.85,now+0.015);
+    mg.gain.exponentialRampToValueAtTime(volume*0.35,now+0.14);
+    mg.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+    o1.connect(mg);o2.connect(hg);hg.connect(mg);mg.connect(ctx.destination);
+    o1.start(now);o2.start(now);o1.stop(now+duration+0.02);o2.stop(now+duration+0.02);
+  },
+  dribbleStep(midiNote){
+    if(muted)return;
+    const ctx=ac();if(!ctx||ctx.state==='closed')return;
+    const now=ctx.currentTime;
+    const bo=ctx.createOscillator(),bg=ctx.createGain();
+    bo.type='triangle';bo.frequency.setValueAtTime(145,now);bo.frequency.exponentialRampToValueAtTime(48,now+0.085);
+    bg.gain.setValueAtTime(0.42,now);bg.gain.exponentialRampToValueAtTime(0.001,now+0.09);
+    bo.connect(bg);bg.connect(ctx.destination);bo.start(now);bo.stop(now+0.1);
+    const so=ctx.createOscillator(),sg=ctx.createGain();
+    so.type='sine';so.frequency.setValueAtTime(1680,now);so.frequency.exponentialRampToValueAtTime(1180,now+0.05);
+    sg.gain.setValueAtTime(0.10,now);sg.gain.exponentialRampToValueAtTime(0.001,now+0.055);
+    so.connect(sg);sg.connect(ctx.destination);so.start(now);so.stop(now+0.06);
+    if(midiNote)SFX.playPianoNote(midiNote,0.38,0.5);
+  },
+  catDizzy(){
+    if(muted)return;
+    const ctx=ac();if(!ctx||ctx.state==='closed')return;
+    const now=ctx.currentTime;
+    for(let i=0;i<3;i++){
+      const t=now+i*0.065,o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.setValueAtTime(640+i*180,t);o.frequency.linearRampToValueAtTime(220+i*40,t+0.14);
+      g.gain.setValueAtTime(0.18,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.15);
+      o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.16);
+    }
+  },
+  perfectSwish(midiNote){
+    if(muted)return;
+    const ctx=ac();if(!ctx||ctx.state==='closed')return;
+    noise(0.24,0.45,1150,0,'bandpass');
+    const root=midiNote||60;
+    [root,root+4,root+7,root+12].forEach((n,idx)=>SFX.playPianoNote(n,0.55,idx===0?0.45:0.24));
+  },
+  playRhythmBeatTick(beatIndex,isFire){
+    if(muted)return;
+    const ctx=ac();if(!ctx||ctx.state==='closed')return;
+    const now=ctx.currentTime,down=beatIndex%4===0,back=beatIndex%2===1;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    if(down){
+      o.type='sine';o.frequency.setValueAtTime(isFire?130:110,now);o.frequency.exponentialRampToValueAtTime(42,now+0.11);
+      g.gain.setValueAtTime(isFire?0.36:0.20,now);
+    }else if(back&&isFire){
+      o.type='triangle';o.frequency.setValueAtTime(240,now);o.frequency.exponentialRampToValueAtTime(90,now+0.08);
+      g.gain.setValueAtTime(0.24,now);
+    }else{
+      o.type='sine';o.frequency.setValueAtTime(520,now);o.frequency.exponentialRampToValueAtTime(260,now+0.04);
+      g.gain.setValueAtTime(0.08,now);
+    }
+    g.gain.exponentialRampToValueAtTime(0.001,now+0.12);
+    o.connect(g);g.connect(ctx.destination);o.start(now);o.stop(now+0.13);
+  }
 };
 function vib(ms){try{typeof navigator!=='undefined'&&navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
