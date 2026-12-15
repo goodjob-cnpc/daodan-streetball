@@ -627,21 +627,28 @@ function drawRhythm(){
 
   // 5. 顶部 HUD（得分、曲目胶囊、连击、画幅/设置键）
   const t=L.hudTop;
-  skewPanel(12,t,140,46,-10);ctx.fillStyle='#1f3563';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#5fc8ff';ctx.stroke();
+  skewPanel(12,t,138,46,-10);ctx.fillStyle='#1f3563';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#5fc8ff';ctx.stroke();
   txt('SCORE',24,t+13,10.5,'#5ff2ff',{align:'left',stroke:INK,sw:2.5});
   txt(String(rhythm.score),24,t+33,21,'#ffd23f',{align:'left',stroke:INK,sw:3.5});
 
-  const songPillW=viewMode==='ipad'?190:148;
-  rr(L.cx-songPillW/2,t+4,songPillW,24,12);ctx.fillStyle='rgba(20,27,64,.88)';ctx.fill();
-  ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
-  txt(`${rhythm.song.title} · ${rhythm.song.bpm}`,L.cx,t+16,10.5,'#fff',{stroke:INK,sw:2.5});
+  if(viewMode==='ipad'){
+    const songPillW=210;
+    rr(L.cx-songPillW/2,t+8,songPillW,26,13);ctx.fillStyle='rgba(20,27,64,.88)';ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
+    txt(`${rhythm.song.title} · ${rhythm.song.bpm} BPM`,L.cx,t+21,11.5,'#fff',{stroke:INK,sw:2.5});
+  }else{
+    const songPillW=Math.min(208,LW-178);
+    rr(12,t+54,songPillW,24,12);ctx.fillStyle='rgba(20,27,64,.88)';ctx.fill();
+    ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
+    txt(`${rhythm.song.title} · ${rhythm.song.bpm}`,12+songPillW/2,t+66,10.5,'#fff',{stroke:INK,sw:2.5});
+  }
 
   skewPanel(LW-136,t,124,44,-10);
   ctx.fillStyle=rhythm.combo>=2?'#a82028':'#222c52';ctx.fill();
   ctx.lineWidth=3;ctx.strokeStyle=rhythm.combo>=2?'#ffae34':'#5fc8ff';ctx.stroke();
   if(rhythm.combo>=2)txt('COMBO ×'+rhythm.combo,LW-74,t+22,15,'#ffd23f',{stroke:INK,sw:3.5});
   else txt(diffCfg.label+' '+diffCfg.starsText,LW-74,t+22,12,'#fff',{stroke:INK,sw:3});
-  if(rhythm.fire)txt('🔥 着火 ×2',16,t+60,13.5,'#ff8a00',{align:'left',stroke:INK,sw:3.5});
+  if(rhythm.fire)txt('🔥 着火 ×2',16,viewMode==='ipad'?t+62:t+92,13.5,'#ff8a00',{align:'left',stroke:INK,sw:3.5});
 
   drawViewToggle();
 
@@ -699,16 +706,16 @@ function drawRhythmLobby(){
   txt('钢琴节奏 · 突破投篮',L.cx,cy0,compact?25:28,'#ffd23f',{stroke:INK,sw:7});
   txt('左手钢琴音轨运球晃猫 · 右手重音绝杀投篮',L.cx,cy0+24,11.5,'#7fdcff',{stroke:INK,sw:3});
 
-  // 阿狸小猫守关展示
-  const stageY=cy0+(compact?102:118);
-  drawSprite(pSprite('cheer')||pSprite('hold'),L.cx-72,stageY,compact?88:100,false);
-  drawSprite(SPRITES.cat_defend,L.cx+72,stageY,compact?88:98,false);
-  txt('VS',L.cx,stageY-44,30,'#ff6b2b',{stroke:'#ffd23f',sw:5});
+  // 阿狸小猫守关展示（留足与副标题间距）
+  const stageY=cy0+(compact?118:142);
+  drawSprite(pSprite('cheer')||pSprite('hold'),L.cx-72,stageY,compact?82:92,false);
+  drawSprite(SPRITES.cat_defend,L.cx+72,stageY,compact?82:90,false);
+  txt('VS',L.cx,stageY-42,28,'#ff6b2b',{stroke:'#ffd23f',sw:5});
   txt('守关阿狸小猫 · 全服第4名 18500分',L.cx,stageY+14,11.5,'#ffd23f',{stroke:INK,sw:3});
 
   // 三首曲目选曲卡片
   const cw=Math.min(350,LW-26),cx0=L.cx-cw/2;
-  const cardH=compact?54:60,cardGap=compact?8:10,listY=stageY+28;
+  const cardH=compact?52:58,cardGap=compact?7:9,listY=stageY+28;
   RHYTHM_SONG_ORDER.forEach((sid,idx)=>{
     const song=RHYTHM_BEATMAPS[sid],dCfg=RHYTHM_DIFFICULTIES[song.difficulty];
     const best=getRhythmBest(sid),on=(rhythm.selectedSongId===sid);
