@@ -406,7 +406,7 @@ function pkLockDuelChoice(autoTimeout=false){
   const choice={lane:facing,tier};
   d.myLocked=true;d.myChoice=choice;d.phase='wait';d.t=0;
   const jt={perfect:['锁定 PERFECT!','#ffd23f'],good:['锁定 GOOD!','#5ff2ff'],miss:['锁定 MISS','#ff6b6b']}[tier];
-  pop(jt[0],L.cx,L.meter.y+L.meter.h+24,{color:jt[1],size:18,life:.75,stroke:'#000'});
+  pop(jt[0],L.cx,L.base-48,{color:jt[1],size:20,life:.85,stroke:'#000'});
 
   if(pk.isAI){
     d.oppLocked=true;

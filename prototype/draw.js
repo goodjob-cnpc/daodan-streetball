@@ -105,36 +105,38 @@ function drawPortraitBox(key,cx,cy,w,h,sk=-10){
 }
 
 // ================== 手机 / iPad 画幅切换 + 系统设置按钮 ==================
-function drawViewToggle(){
+function drawViewToggle(customY=null){
   const b=L.viewBtn;
   if(b){
+    const by=customY!==null?customY:b.y;
     ctx.save();
-    rr(b.x,b.y+2,b.w,b.h,b.h/2);ctx.fillStyle=INK;ctx.fill();
-    rr(b.x,b.y,b.w,b.h,b.h/2);
-    const g=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
+    rr(b.x,by+2,b.w,b.h,b.h/2);ctx.fillStyle=INK;ctx.fill();
+    rr(b.x,by,b.w,b.h,b.h/2);
+    const g=ctx.createLinearGradient(0,by,0,by+b.h);
     g.addColorStop(0,'#455373');g.addColorStop(1,'#252e47');
     ctx.fillStyle=g;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#a8bdd8';ctx.stroke();
 
     const hw=(b.w-6)/2,onPhone=viewMode==='phone',ax=onPhone?b.x+3:b.x+3+hw;
-    rr(ax,b.y+3,hw,b.h-6,(b.h-6)/2);
-    const ag=ctx.createLinearGradient(0,b.y,0,b.y+b.h);
+    rr(ax,by+3,hw,b.h-6,(b.h-6)/2);
+    const ag=ctx.createLinearGradient(0,by,0,by+b.h);
     ag.addColorStop(0,'#3be8ff');ag.addColorStop(1,'#168dc7');
     ctx.fillStyle=ag;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
 
-    txt('📱手机',b.x+3+hw/2,b.y+b.h/2+0.5,10.5,onPhone?'#fff':'#c6d4e6',{stroke:onPhone?INK:null,sw:2.5});
-    txt('iPad',b.x+3+hw*1.5,b.y+b.h/2+0.5,10.5,!onPhone?'#fff':'#c6d4e6',{stroke:!onPhone?INK:null,sw:2.5});
+    txt('📱手机',b.x+3+hw/2,by+b.h/2+0.5,10.5,onPhone?'#fff':'#c6d4e6',{stroke:onPhone?INK:null,sw:2.5});
+    txt('iPad',b.x+3+hw*1.5,by+b.h/2+0.5,10.5,!onPhone?'#fff':'#c6d4e6',{stroke:!onPhone?INK:null,sw:2.5});
     ctx.restore();
-    uiBtns.push({x:b.x-2,y:b.y-4,w:b.w+4,h:b.h+8,act:toggleViewMode});
+    uiBtns.push({x:b.x-2,y:by-4,w:b.w+4,h:b.h+8,act:toggleViewMode});
   }
   const s=L.setBtn;
   if(s){
+    const sy=customY!==null?customY:s.y;
     ctx.save();
-    rr(s.x,s.y+2,s.w,s.h,s.h/2);ctx.fillStyle=INK;ctx.fill();
-    rr(s.x,s.y,s.w,s.h,s.h/2);
+    rr(s.x,sy+2,s.w,s.h,s.h/2);ctx.fillStyle=INK;ctx.fill();
+    rr(s.x,sy,s.w,s.h,s.h/2);
     ctx.fillStyle='#3b4875';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
-    txt('⚙️',s.x+s.w/2,s.y+s.h/2+0.5,14,'#fff');
+    txt('⚙️',s.x+s.w/2,sy+s.h/2+0.5,14,'#fff');
     ctx.restore();
-    uiBtns.push({x:s.x-2,y:s.y-4,w:s.w+4,h:s.h+8,act:openSettings});
+    uiBtns.push({x:s.x-2,y:sy-4,w:s.w+4,h:s.h+8,act:openSettings});
   }
 }
 
@@ -521,9 +523,9 @@ function drawLeaderboardModal(){
 
 function drawMenu(){
   ctx.fillStyle='rgba(10,12,38,.45)';ctx.fillRect(0,0,LW,LH);
-  drawViewToggle();
+  drawViewToggle(L.safeT+14);
   const compact=(LH<660);
-  const oy=compact?6:(Math.max(0,(LH-720)/2)+L.safeT*.35);
+  const oy=compact?10:Math.max(L.safeT+14,(LH-720)/2+L.safeT*.35);
   const bob=Math.sin(time*3)*4;
   ctx.save();ctx.translate(L.cx,oy+(compact?46:66)+bob);ctx.rotate(-.03);
   txt('捣蛋街头篮球',0,0,compact?34:38,'#ffd23f',{stroke:INK,sw:9});
@@ -750,8 +752,8 @@ function drawPipRow(shots,x,y,pipR,gap,alignRight=false){
 
 function drawPkLobby(){
   ctx.fillStyle='rgba(10,12,38,.58)';ctx.fillRect(0,0,LW,LH);
-  drawViewToggle();
   const topY=L.safeT+14;
+  drawViewToggle(topY);
   button(14,topY,78,30,'← 返回','','#3b4899',()=>startTransition('回到街头',()=>{pkLeaveRoom();scene='menu';time=0;}),{size:13,r:10,dark:'#252f6b'});
 
   const compact=(LH<660);
