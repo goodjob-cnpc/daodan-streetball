@@ -584,45 +584,113 @@ function drawRhythm(){
     ctx.fillStyle='#fff';circle(px,py-52+hopY+shotY,22);ctx.fill();
   }
 
-  // 3. 中央透视三色钢琴音轨（左=蓝 / 中=黄 / 右=绿）
-  const judgeY=L.keys[0].y-22;
-  const trackTopY=Math.max(L.hudTop+90,L.base-8);
+  // 3. 中央透视三色钢琴音轨 + 立体黑白钢琴琴键打击台
+  const kbH=viewMode==='ipad'?32:34;
+  const kbY=L.keys[0].y-kbH-12;
+  const judgeY=kbY+4;
+  const trackTopY=Math.max(L.hudTop+(viewMode==='ipad'?76:92),L.base-14);
   const topHalfW=Math.min(54,LW*0.11);
-  const botHalfW=Math.min(118,LW*0.25);
+  const botHalfW=Math.min(124,LW*0.27);
   const laneColors=['rgba(56,189,248,0.34)','rgba(250,204,21,0.34)','rgba(74,222,128,0.34)'];
   const laneSolid=['#38bdf8','#facc15','#4ade80'];
 
+  const diffCfg=RHYTHM_DIFFICULTIES[rhythm.selectedDiff]||RHYTHM_DIFFICULTIES.easy;
+  const secPerBeat=60/rhythm.song.bpm;
+  const approachSec=diffCfg.approachBeats*secPerBeat;
+  const goodSec=diffCfg.goodMs/1000;
+  const readyLane=[false,false,false];
+  let readyShoot=false;
+  for(let i=0;i<rhythm.notes.length;i++){
+    const n=rhythm.notes[i];
+    if(n.hit||n.missed)continue;
+    if(Math.abs(n.time-rhythm.elapsed)<=goodSec){
+      if(n.type==='shoot')readyShoot=true;
+      else readyLane[n.lane]=true;
+    }
+  }
+
   for(let lane=0;lane<3;lane++){
     const t0=-1+(lane*2)/3,t1=-1+((lane+1)*2)/3;
-    ctx.fillStyle=laneColors[lane];
+    ctx.fillStyle=(readyLane[lane]||(lane===1&&readyShoot))?'rgba(255,255,255,0.22)':laneColors[lane];
     ctx.beginPath();
     ctx.moveTo(L.cx+t0*topHalfW,trackTopY);ctx.lineTo(L.cx+t1*topHalfW,trackTopY);
     ctx.lineTo(L.cx+t1*botHalfW,judgeY);ctx.lineTo(L.cx+t0*botHalfW,judgeY);
     ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,0.45)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=1.5;ctx.stroke();
   }
-  rr(L.cx-botHalfW,judgeY-4,botHalfW*2,8,4);ctx.fillStyle='#fff';ctx.fill();
 
-  // 4. 下落音符球渲染
-  const diffCfg=RHYTHM_DIFFICULTIES[rhythm.selectedDiff]||RHYTHM_DIFFICULTIES.easy;
-  const secPerBeat=60/rhythm.song.bpm;
-  const approachSec=diffCfg.approachBeats*secPerBeat;
+  // 立体黑白钢琴琴键打击台（9白键 + 黑键分组 + 按键/踩点高亮）
+  ctx.save();
+  const trayX=L.cx-botHalfW-8,trayW=botHalfW*2+16;
+  rr(trayX,kbY-3,trayW,kbH+9,10);ctx.fillStyle=INK;ctx.fill();
+  rr(trayX,kbY-5,trayW,kbH+8,10);
+  ctx.fillStyle='#243054';ctx.fill();ctx.lineWidth=2.5;
+  ctx.strokeStyle=(readyShoot||rhythm.shootFlash>0)?'#ffd23f':'#7fdcff';ctx.stroke();
+
+  const kbX=L.cx-botHalfW,kbW=botHalfW*2,nWhite=9,kw=kbW/nWhite;
+  for(let k=0;k<nWhite;k++){
+    const lane=Math.floor(k/3);
+    const active=rhythm.keyFlash[lane]>0||readyLane[lane]||(readyShoot&&lane===1);
+    const kx=kbX+k*kw;
+    rr(kx+1,kbY,kw-2,kbH-2,3);
+    if(readyShoot&&lane===1)ctx.fillStyle='#ffe47a';
+    else if(active)ctx.fillStyle=laneSolid[lane];
+    else ctx.fillStyle='#f8fafc';
+    ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.14)';
+    ctx.fillRect(kx+1,kbY+kbH-6,kw-2,4);
+    ctx.strokeStyle='#1e293b';ctx.lineWidth=1.2;ctx.stroke();
+  }
+  const hasBlack=[true,true,false,true,true,false,true,true];
+  for(let k=0;k<nWhite-1;k++){
+    if(!hasBlack[k])continue;
+    const bwKey=kw*0.58,bhKey=kbH*0.58,bx=kbX+(k+1)*kw-bwKey/2;
+    rr(bx,kbY,bwKey,bhKey,2);ctx.fillStyle='#0f172a';ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.22)';ctx.fillRect(bx+1.5,kbY+1.5,bwKey-3,3);
+  }
+  // 顶部发光判定线
+  ctx.shadowColor=(readyShoot||rhythm.shootFlash>0)?'#ffd23f':'#38e8ff';
+  ctx.shadowBlur=12;
+  ctx.fillStyle=(readyShoot||rhythm.shootFlash>0)?'#ffd23f':'#ffffff';
+  rr(kbX-2,judgeY-3,kbW+4,6,3);ctx.fill();
+  ctx.restore();
+
+  // 4. 下落音符球渲染（运球=三色♪音符；投篮=居中金色火焰篮球+「投篮」标）
   for(let i=0;i<rhythm.notes.length;i++){
     const n=rhythm.notes[i];
     if(n.hit||n.missed)continue;
     const timeToHit=n.time-rhythm.elapsed;
     if(timeToHit>approachSec||timeToHit<-0.25)continue;
     const p=1-timeToHit/approachSec;
+    const isShoot=(n.type==='shoot');
+    const visLane=isShoot?1:n.lane;
     const ny=trackTopY+(judgeY-trackTopY)*p;
     const halfW=topHalfW+(botHalfW-topHalfW)*p;
-    const nx=L.cx+(-2/3+(n.lane*2)/3)*halfW;
-    const radius=(n.type==='shoot'?19:14)*(0.68+0.32*p);
-    ctx.save();
-    ctx.fillStyle=n.type==='shoot'?'#f97316':laneSolid[n.lane];
-    ctx.strokeStyle='#fff';ctx.lineWidth=2.8;
-    circle(nx,ny,radius);ctx.fill();ctx.stroke();
-    txt(n.type==='shoot'?'🏀':'♪',nx,ny+1,Math.round(radius*0.95),'#fff');
-    ctx.restore();
+    const nx=L.cx+(-2/3+(visLane*2)/3)*halfW;
+    const radius=(isShoot?18:13.5)*(0.68+0.32*p);
+
+    if(isShoot){
+      ctx.save();
+      const hg=ctx.createRadialGradient(nx,ny,radius*0.4,nx,ny,radius*1.9);
+      hg.addColorStop(0,'rgba(255,210,63,0.85)');hg.addColorStop(1,'rgba(255,90,0,0)');
+      ctx.fillStyle=hg;circle(nx,ny,radius*1.9);ctx.fill();
+      drawBall(nx,ny,radius*0.92,rhythm.elapsed*5,true);
+      if(p>0.42){
+        rr(nx-20,ny+radius+2,40,15,7);ctx.fillStyle='#ea580c';ctx.fill();
+        ctx.lineWidth=1.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
+        txt('投篮!',nx,ny+radius+9.5,9.5,'#fff',{stroke:INK,sw:2});
+      }
+      ctx.restore();
+    }else{
+      ctx.save();
+      ctx.fillStyle=laneSolid[visLane];
+      ctx.strokeStyle='#fff';ctx.lineWidth=2.8;
+      circle(nx,ny,radius);ctx.fill();ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.28)';
+      circle(nx-radius*0.25,ny-radius*0.28,radius*0.36);ctx.fill();
+      txt('♪',nx,ny+0.5,Math.round(radius*1.1),'#fff',{stroke:INK,sw:2.5});
+      ctx.restore();
+    }
   }
 
   // 5. 顶部 HUD（得分、曲目胶囊、连击、画幅/设置键）
@@ -668,21 +736,27 @@ function drawRhythm(){
   rr(k0.x-8,k0.y-6,bw,k0.h+14,16);ctx.fillStyle='#1f2d4f';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
   const keyColors=[['#5eeeff','#1d9cd6'],['#fde047','#d97706'],['#6ee7b7','#16a34a']];
   L.keys.forEach((k,i)=>{
-    const flash=rhythm.keyFlash[i]>0,oy=flash?-3:0;
+    const flash=rhythm.keyFlash[i]>0,cue=readyLane[i],oy=flash?-3:(cue?-2:0);
+    if(cue){
+      rr(k.x-3,k.y+oy-3,k.w+6,k.h+6,13);ctx.fillStyle='rgba(255,230,90,0.55)';ctx.fill();
+    }
     rr(k.x,k.y+4,k.w,k.h,11);ctx.fillStyle='#14203b';ctx.fill();
     rr(k.x,k.y+oy,k.w,k.h,11);
     const kg=ctx.createLinearGradient(0,k.y+oy,0,k.y+oy+k.h);
     kg.addColorStop(0,flash?'#fff':keyColors[i][0]);kg.addColorStop(1,flash?'#ffe484':keyColors[i][1]);
-    ctx.fillStyle=kg;ctx.fill();ctx.lineWidth=2.8;ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.fillStyle=kg;ctx.fill();ctx.lineWidth=cue?3.5:2.8;ctx.strokeStyle=cue?'#ffd23f':'#fff';ctx.stroke();
     txt(['◀','▲','▶'][i],k.x+k.w/2,k.y+oy+k.h*.36,22,flash?INK:'#fff',{stroke:flash?null:INK,sw:3.5});
     txt(['左','中','右'][i],k.x+k.w/2,k.y+oy+k.h*.74,16,flash?INK:'#fff',{stroke:flash?null:INK,sw:3.5});
   });
 
   const s=L.shoot;
+  if(readyShoot){
+    circle(s.x,s.y,s.r+14+Math.sin(time*22)*2.5);ctx.fillStyle='rgba(255,210,63,0.48)';ctx.fill();
+  }
   circle(s.x,s.y+4,s.r+8);ctx.fillStyle=INK;ctx.fill();
-  circle(s.x,s.y,s.r+7);ctx.fillStyle=rhythm.shootFlash>0?'#ff9f1c':'#2a3352';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
-  drawBall(s.x,s.y,s.r,.15,rhythm.fire);
-  circle(s.x,s.y,s.r+4);ctx.lineWidth=3.5;ctx.strokeStyle=rhythm.shootFlash>0?'#fff':'#ffd23f';ctx.stroke();
+  circle(s.x,s.y,s.r+7);ctx.fillStyle=(rhythm.shootFlash>0||readyShoot)?'#ff9f1c':'#2a3352';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+  drawBall(s.x,s.y,s.r,.15,rhythm.fire||readyShoot);
+  circle(s.x,s.y,s.r+4);ctx.lineWidth=readyShoot?4.5:3.5;ctx.strokeStyle=rhythm.shootFlash>0?'#fff':'#ffd23f';ctx.stroke();
   txt('投篮',s.x,s.y,19,'#fff',{stroke:INK,sw:5});
 
   // 8. 飘字判定反馈
