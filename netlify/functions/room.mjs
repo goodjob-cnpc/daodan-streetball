@@ -8,6 +8,7 @@ const CORS = {
 };
 
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
+const DUEL_WAIT_TIMEOUT_MS = 5500;
 
 function sanitizeName(raw) {
   return String(raw ?? "")
@@ -121,6 +122,33 @@ export async function buildRoomState(store, meta, viewerPid) {
       const pair = picksByRound.get(r) || [null, null];
       const attSlot = r % 2;
       const defSlot = 1 - attSlot;
+      let waitRemainMs = DUEL_WAIT_TIMEOUT_MS;
+
+      if (Boolean(pair[0]) !== Boolean(pair[1])) {
+        const firstSlot = pair[0] ? 0 : 1;
+        const missingSlot = 1 - firstSlot;
+        const firstPick = pair[firstSlot];
+        const waitElapsed = Date.now() - (firstPick.ts || Date.now());
+        waitRemainMs = Math.max(0, DUEL_WAIT_TIMEOUT_MS - waitElapsed);
+        if (waitElapsed >= DUEL_WAIT_TIMEOUT_MS) {
+          const missingKey = `rooms/${code}/m${matchId}/duel_r${r}_p${missingSlot}.json`;
+          let existingMissing = null;
+          try {
+            existingMissing = await store.get(missingKey, { type: "json" });
+          } catch {
+            existingMissing = null;
+          }
+          if (existingMissing) {
+            pair[missingSlot] = existingMissing;
+          } else {
+            const autoPick = { slot: missingSlot, lane: 1, tier: "miss", autoTimeout: true, ts: Date.now() };
+            await store.setJSON(missingKey, autoPick);
+            pair[missingSlot] = autoPick;
+          }
+          waitRemainMs = 0;
+        }
+      }
+
       const p0 = pair[0];
       const p1 = pair[1];
 
@@ -135,6 +163,7 @@ export async function buildRoomState(store, meta, viewerPid) {
           attSlot,
           defSlot,
           resolved: true,
+          autoTimeoutSlot: p0.autoTimeout ? 0 : (p1.autoTimeout ? 1 : -1),
           picks: [
             { lane: p0.lane, tier: p0.tier },
             { lane: p1.lane, tier: p1.tier },
@@ -156,6 +185,7 @@ export async function buildRoomState(store, meta, viewerPid) {
           attSlot,
           defSlot,
           resolved: false,
+          waitRemainMs,
           myLocked: Boolean(myChoice),
           myChoice,
           oppLocked,

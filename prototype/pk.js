@@ -154,6 +154,7 @@ const pk={
     round:0,
     scores:[0,0],
     pickTimer:DUEL_PICK_TIME,
+    waitTimer:5.0,
     myLocked:false,
     myChoice:null,
     oppLocked:false,
@@ -348,7 +349,7 @@ function pkEnterMatch(initialState){
     mode='challenge';
     scene='pk_duel';time=0;
     Object.assign(pk.duel,{
-      phase:'intro',t:0,round:0,scores:[0,0],pickTimer:DUEL_PICK_TIME,
+      phase:'intro',t:0,round:0,scores:[0,0],pickTimer:DUEL_PICK_TIME,waitTimer:5.0,
       myLocked:false,myChoice:null,oppLocked:false,oppChoice:null,
       outcome:null,revealDur:2.2,resolvedFired:false,defJumpT:0,history:[],aiPick:null
     });
@@ -383,7 +384,7 @@ function pkGenAIDuelPick(){
 
 function pkStartDuelPick(){
   const d=pk.duel;
-  d.phase='pick';d.t=0;d.pickTimer=DUEL_PICK_TIME;
+  d.phase='pick';d.t=0;d.pickTimer=DUEL_PICK_TIME;d.waitTimer=5.0;
   d.myLocked=false;d.myChoice=null;d.oppLocked=false;d.oppChoice=null;
   d.outcome=null;d.resolvedFired=false;d.defJumpT=0;
   d.aiPick=pk.isAI?pkGenAIDuelPick():null;
@@ -404,7 +405,7 @@ function pkLockDuelChoice(autoTimeout=false){
     SFX.coolBlocked();
   }
   const choice={lane:facing,tier};
-  d.myLocked=true;d.myChoice=choice;d.phase='wait';d.t=0;
+  d.myLocked=true;d.myChoice=choice;d.phase='wait';d.t=0;d.waitTimer=5.0;
   const jt={perfect:['锁定 PERFECT!','#ffd23f'],good:['锁定 GOOD!','#5ff2ff'],miss:['锁定 MISS','#ff6b6b']}[tier];
   pop(jt[0],L.cx,L.base-48,{color:jt[1],size:20,life:.85,stroke:'#000'});
 
@@ -430,9 +431,15 @@ function pkApplyDuelState(ds){
     d.myChoice=rObj.picks[pk.mySlot];
     d.oppChoice=rObj.picks[oppSlot];
     d.oppLocked=true;d.myLocked=true;
+    if(rObj.autoTimeoutSlot>=0&&rObj.autoTimeoutSlot!==pk.mySlot){
+      pop('⏰ 对手超时 · 自动判 MISS!',L.cx,L.base-68,{color:'#ff8a00',size:18,life:1.1,stroke:'#000'});
+    }
     if(d.phase!=='reveal')pkTriggerDuelReveal(rObj.outcome,rObj.scoresAfter);
   }else{
     d.oppLocked=Boolean(rObj.oppLocked);
+    if(typeof rObj.waitRemainMs==='number'){
+      d.waitTimer=Math.min(d.waitTimer,Math.max(0,rObj.waitRemainMs/1000));
+    }
   }
 }
 
@@ -732,7 +739,11 @@ function updatePk(dt){
       d.pickTimer=Math.max(0,d.pickTimer-dt);
       if(d.pickTimer<=0)pkLockDuelChoice(true);
     }else if(d.phase==='wait'){
+      d.waitTimer=Math.max(0,d.waitTimer-dt);
       if(pk.isAI&&d.t>=0.35)pkResolveDuelAI();
+      else if(!pk.isAI&&d.waitTimer<=0&&!pk.polling&&pk.pollAcc>=0.35){
+        pk.pollAcc=0;pkPollRoom();
+      }
     }else if(d.phase==='reveal'){
       if(d.t>=0.15&&d.t<0.75)d.defJumpT=clamp((d.t-0.15)/0.38,0,1);
       else if(d.t>=0.75)d.defJumpT=Math.max(0,1-(d.t-0.75)/0.35);

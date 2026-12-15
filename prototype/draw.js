@@ -908,7 +908,8 @@ function drawPkDuel(){
   drawDefenderSprite(defX,L.base+30,defGender,leaping,d.defJumpT);
 
   if(d.phase==='pick'||d.phase==='wait'){
-    const badgeText=d.oppLocked?'✅ 对手已锁定':(isOff?'? 对手预判中...':'? 对手瞄准中...');
+    const sec=Math.ceil(d.phase==='pick'?d.pickTimer:d.waitTimer);
+    const badgeText=d.oppLocked?'✅ 对手已锁定':(d.phase==='wait'?`⏳ 对手剩余 ${sec}s...`:(isOff?'? 对手预判中...':'? 对手瞄准中...'));
     bubble(defX,L.base-96,badgeText,d.oppLocked?'#188d55':'#5b21b6');
   }
 
@@ -950,8 +951,18 @@ function drawPkDuel(){
   txt(`你 ${myScore}`,sbX+44,t+22,17,'#7fdcff',{stroke:INK,sw:3.5});
   const deuce=(myScore>=4||oppScore>=4);
   const ringX=L.cx,ringY=t+22;
-  circle(ringX,ringY,19);ctx.fillStyle='#192045';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=deuce?'#ff6b2b':'#ffd23f';ctx.stroke();
-  txt(d.phase==='pick'?`${Math.ceil(d.pickTimer)}s`:'VS',ringX,ringY,13,deuce?'#ff8a00':'#ffd23f',{stroke:INK,sw:3});
+  const activeCount=(d.phase==='pick'||d.phase==='wait');
+  const remSec=d.phase==='pick'?d.pickTimer:d.waitTimer;
+  const maxSec=d.phase==='pick'?DUEL_PICK_TIME:5.0;
+  const urgent=activeCount&&remSec<=2.0;
+  circle(ringX,ringY,19);ctx.fillStyle='#192045';ctx.fill();ctx.lineWidth=2.5;
+  ctx.strokeStyle=urgent?'#ff4d6d':(deuce?'#ff6b2b':'#ffd23f');ctx.stroke();
+  if(activeCount&&maxSec>0){
+    ctx.beginPath();ctx.arc(ringX,ringY,16,-Math.PI/2,-Math.PI/2+Math.PI*2*clamp(remSec/maxSec,0,1));
+    ctx.lineWidth=3.5;ctx.strokeStyle=urgent?'#ff4d6d':(d.phase==='wait'?'#38e8ff':'#ffd23f');ctx.stroke();
+  }
+  const ringLabel=activeCount?`${Math.ceil(remSec)}s`:'VS';
+  txt(ringLabel,ringX,ringY,13,urgent?'#ff6b81':(d.phase==='wait'?'#56f0ff':(deuce?'#ff8a00':'#ffd23f')),{stroke:INK,sw:3});
   txt(`${oppScore} 对手`,sbX+sbW-46,t+22,16,'#ffd23f',{stroke:INK,sw:3.5});
   if(viewMode==='ipad'){
     txt(deuce?'⚡ 赛点加赛（需胜2分）':'抢5 · 净胜2分',L.cx,t+56,11.5,deuce?'#ff8a00':'#cde6ff',{stroke:INK,sw:2.8});
@@ -973,7 +984,8 @@ function drawPkDuel(){
     skewPanel(L.cx-bw/2,by,bw,28,-8);
     ctx.fillStyle=isOff?'#b82935':'#0e6ba8';ctx.fill();
     ctx.lineWidth=2.5;ctx.strokeStyle=isOff?'#ffd23f':'#56f0ff';ctx.stroke();
-    const msg=d.phase==='wait'?'已锁定！等待对手出招...':(isOff?'⚔️ 你的进攻回合 · 暗选方向':'🛡️ 你的防守回合 · 预判封盖');
+    const waitText=d.waitTimer>0?`已锁定！等待对手出招（${Math.ceil(d.waitTimer)}s）`:'对手超时！自动判 MISS 结算中...';
+    const msg=d.phase==='wait'?waitText:(isOff?'⚔️ 你的进攻回合 · 暗选方向':'🛡️ 你的防守回合 · 预判封盖');
     txt(msg,L.cx,by+14,12.5,'#fff',{stroke:INK,sw:3});
   }
 
