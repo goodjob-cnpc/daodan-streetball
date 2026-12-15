@@ -279,14 +279,57 @@ function rhythmTriggerCutIn(who,key,text,dur=1.15){
   rhythm.cutIn={who,key,text,t:0,dur};
 }
 
+function rhythmArenaGeo(){
+  const isPad=(viewMode==='ipad');
+  const hoopH=isPad?205:156;
+  const hoopBaseY=L.wallY+(isPad?76:70);
+  const rightRimX=LW*(isPad?0.80:0.78);
+  const leftRimX=LW-rightRimX;
+  const rimY=(hoopBaseY-hoopH*0.95)+hoopH*0.327;
+  const px=LW*(isPad?0.21:0.18);
+  const py=hoopBaseY+(isPad?12:8)+(rhythm.playerLane-1)*(isPad?10:8);
+  const catBaseX=rightRimX-(isPad?72:20);
+  const catY=hoopBaseY-(isPad?4:2);
+  return {hoopH,hoopBaseY,leftRimX,rightRimX,rimY,px,py,catBaseX,catY};
+}
+
+function drawRhythmSideHoop(rimX,baseY,h,flipX,shakeT){
+  const img=SPRITES.prop_hoop_side;
+  if(!img||!img._ready)return;
+  const dw=h*(img.naturalWidth/img.naturalHeight);
+  const dy=baseY-h*0.95;
+  const rimY=dy+h*0.327;
+  ctx.save();
+  if(flipX){
+    ctx.translate(rimX+dw*0.331,0);ctx.scale(-1,1);
+    ctx.drawImage(img,0,dy,dw,h);
+  }else{
+    const dx=rimX-dw*0.331;
+    ctx.drawImage(img,dx,dy,dw,h);
+  }
+  ctx.restore();
+  if(shakeT>0.02){
+    ctx.save();
+    ctx.globalAlpha=clamp(shakeT*0.9);
+    const swR=h*0.14*(1.2-shakeT*0.35);
+    ctx.strokeStyle='#5ff2ff';ctx.lineWidth=2.8;
+    circle(rimX,rimY,swR);ctx.stroke();
+    ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath();
+      ctx.moveTo(rimX+i*6,rimY+4);
+      ctx.lineTo(rimX+i*11,rimY+h*0.14);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function rhythmSpawnBall(made,fire,blocked=false){
-  const px=viewMode==='ipad'?LW*0.18:LW*0.19;
-  const py=L.base+48+(rhythm.playerLane-1)*10;
-  const rx=viewMode==='ipad'?LW*0.84:LW*0.83;
-  const catX=rx-(viewMode==='ipad'?92:56);
+  const g=rhythmArenaGeo();
   rhythm.ballAnim={
-    x0:px+22,y0:py-108,
-    x1:blocked?catX:rx,y1:blocked?L.rimY-2:L.rimY-6,
+    x0:g.px+22,y0:g.py-102,
+    x1:blocked?g.catBaseX-10:g.rightRimX,y1:blocked?g.rimY+14:g.rimY-2,
     progress:0,made,fire,blocked,netFired:false
   };
 }
@@ -551,28 +594,26 @@ function drawRhythm(){
   }
   ctx.restore();
 
-  // 2. 球场横向角色与篮筐布局（左主角面向右篮筐，阿狸小猫右侧禁区防守）
-  const hoopRX=viewMode==='ipad'?LW*0.84:LW*0.83;
-  const catX=hoopRX-(viewMode==='ipad'?92:56)+(rhythm.catLane-1)*14;
-  const catY=L.base+34;
-  drawHoopBack(hoopRX);
-  drawRhythmCat(catX,catY);
+  // 2. 全场侧面双篮筐 + 角色布局（左主角面向右篮筐，阿狸小猫右侧禁区防守）
+  const g=rhythmArenaGeo();
+  const catX=g.catBaseX+(rhythm.catLane-1)*(viewMode==='ipad'?14:7);
+  drawRhythmSideHoop(g.leftRimX,g.hoopBaseY,g.hoopH,true,0);
+  drawRhythmSideHoop(g.rightRimX,g.hoopBaseY,g.hoopH,false,netT);
+  drawRhythmCat(catX,g.catY);
 
   // 投篮抛物线篮球动画
   if(rhythm.ballAnim){
     const b=rhythm.ballAnim,u=clamp(b.progress);
-    const bx=lerp(b.x0,b.x1,u),arcH=b.blocked?95:145;
+    const bx=lerp(b.x0,b.x1,u),arcH=b.blocked?85:138;
     const by=lerp(b.y0,b.y1,u)-arcH*4*u*(1-u);
     drawBall(bx,by,lerp(15,10,u),u*10,b.fire);
   }
-  drawHoopFront(hoopRX);
 
   // 左侧主角（支持男女切换，面向右侧篮筐）
-  const px=viewMode==='ipad'?LW*0.18:LW*0.19;
-  const py=L.base+54+(rhythm.playerLane-1)*10;
+  const px=g.px,py=g.py;
   const hopY=rhythm.playerHopT>0?-Math.sin((rhythm.playerHopT/0.22)*Math.PI)*12:0;
   const shotY=rhythm.playerShotT>0?-Math.sin((rhythm.playerShotT/0.36)*Math.PI)*20:0;
-  ctx.fillStyle='rgba(0,0,0,.32)';ell(px,py+4,30,8);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.32)';ell(px,py+4,28,7);ctx.fill();
   if(rhythm.fire){
     const fg=ctx.createRadialGradient(px,py-64,8,px,py-64,90);
     fg.addColorStop(0,'rgba(255,140,0,.5)');fg.addColorStop(1,'rgba(255,80,0,0)');
@@ -580,7 +621,7 @@ function drawRhythm(){
   }
   const pPose=rhythm.playerShotT>0?'shoot':(rhythm.combo>=4?'cheer':'hold');
   const pImg=pSprite(pPose);
-  if(!drawSprite(pImg,px,py+hopY+shotY,viewMode==='ipad'?136:132,pPose==='shoot')){
+  if(!drawSprite(pImg,px,py+hopY+shotY,viewMode==='ipad'?134:118,pPose==='shoot')){
     ctx.fillStyle='#fff';circle(px,py-52+hopY+shotY,22);ctx.fill();
   }
 
@@ -589,8 +630,8 @@ function drawRhythm(){
   const kbY=L.keys[0].y-kbH-12;
   const judgeY=kbY+4;
   const trackTopY=Math.max(L.hudTop+(viewMode==='ipad'?76:92),L.base-14);
-  const topHalfW=Math.min(54,LW*0.11);
-  const botHalfW=Math.min(124,LW*0.27);
+  const topHalfW=viewMode==='ipad'?Math.min(54,LW*0.11):Math.min(44,LW*0.11);
+  const botHalfW=viewMode==='ipad'?Math.min(124,LW*0.27):Math.min(92,LW*0.235);
   const laneColors=['rgba(56,189,248,0.34)','rgba(250,204,21,0.34)','rgba(74,222,128,0.34)'];
   const laneSolid=['#38bdf8','#facc15','#4ade80'];
 
@@ -653,6 +694,17 @@ function drawRhythm(){
   ctx.shadowBlur=12;
   ctx.fillStyle=(readyShoot||rhythm.shootFlash>0)?'#ffd23f':'#ffffff';
   rr(kbX-2,judgeY-3,kbW+4,6,3);ctx.fill();
+  ctx.shadowBlur=0;
+  const laneLabels=['左 ◀','中 ▲','右 ▶'];
+  for(let lane=0;lane<3;lane++){
+    const lx=L.cx+(-2/3+(lane*2)/3)*botHalfW;
+    const ly=judgeY-16;
+    const on=readyLane[lane]||rhythm.keyFlash[lane]>0||(readyShoot&&lane===1);
+    rr(lx-20,ly-9,40,18,6);
+    ctx.fillStyle=on?laneSolid[lane]:'rgba(18,26,56,0.78)';ctx.fill();
+    ctx.lineWidth=1.5;ctx.strokeStyle=on?'#fff':'rgba(255,255,255,0.45)';ctx.stroke();
+    txt(laneLabels[lane],lx,ly,10.5,on?INK:'#fff',{stroke:on?null:INK,sw:2});
+  }
   ctx.restore();
 
   // 4. 下落音符球渲染（运球=三色♪音符；投篮=居中金色火焰篮球+「投篮」标）
@@ -750,6 +802,10 @@ function drawRhythm(){
   });
 
   const s=L.shoot;
+  if(viewMode==='ipad'){
+    txt('左手: 节奏变向突破',(k0.x+k2.x+k2.w)/2,k0.y-17,11.5,'#e2f1ff',{stroke:INK,sw:3});
+    txt('右手: 重音踩点投篮',s.x,s.y-s.r-17,11.5,'#ffe484',{stroke:INK,sw:3});
+  }
   if(readyShoot){
     circle(s.x,s.y,s.r+14+Math.sin(time*22)*2.5);ctx.fillStyle='rgba(255,210,63,0.48)';ctx.fill();
   }

@@ -56,6 +56,8 @@ if(typeof Image!=='undefined'){
     ['raccoon_angry','assets/raccoon_angry.png'],
     ['raccoon_laugh','assets/raccoon_laugh.png'],
     ['prop_hoop','assets/prop_hoop.png'],
+    ['prop_hoop_side','assets/prop_hoop_side.png'],
+    ['rhythm_court_bg','assets/rhythm_court_bg.jpg'],
     ['prop_fireball','assets/prop_fireball.png'],
     ['prop_rocket','assets/prop_rocket.png'],
     ['prop_trophy','assets/prop_trophy.png']

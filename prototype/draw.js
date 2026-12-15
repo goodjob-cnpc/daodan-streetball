@@ -163,6 +163,41 @@ function drawCourt(){
   }
 }
 
+function drawRhythmCourt(){
+  const bg=SPRITES.rhythm_court_bg||SPRITES.court_bg;
+  if(bg&&bg._ready&&L.bg){
+    const sg=ctx.createLinearGradient(0,0,0,Math.max(40,L.wallY*0.65));
+    sg.addColorStop(0,'#6e3776');sg.addColorStop(.55,'#984c7c');sg.addColorStop(1,'#c66e76');
+    ctx.fillStyle=sg;ctx.fillRect(0,0,LW,L.wallY+4);
+    if(viewMode==='ipad'){
+      const fg=ctx.createLinearGradient(0,L.bg.y+L.bg.h-20,0,LH);
+      fg.addColorStop(0,'#464b5a');fg.addColorStop(1,'#292d3a');
+      ctx.fillStyle=fg;ctx.fillRect(0,L.bg.y+L.bg.h-2,LW,LH-(L.bg.y+L.bg.h)+4);
+      ctx.drawImage(bg,L.bg.x,L.bg.y,L.bg.w,L.bg.h);
+    }else{
+      const iw=bg.naturalWidth||bg.width||1152,ih=bg.naturalHeight||bg.height||864;
+      const wallSplit=0.70;
+      const topW=LW*1.22,topX=(LW-topW)/2,topH=topW*(ih/iw)*wallSplit;
+      const topY=L.wallY-topH;
+      if(topY>0){ctx.fillStyle=sg;ctx.fillRect(0,0,LW,topY+4);}
+      ctx.drawImage(bg,0,0,iw,ih*wallSplit,topX,topY,topW,topH+1);
+      const floorH=156,floorBot=L.wallY+floorH;
+      const fg=ctx.createLinearGradient(0,floorBot-16,0,LH);
+      fg.addColorStop(0,'#464b5b');fg.addColorStop(1,'#262a36');
+      ctx.fillStyle=fg;ctx.fillRect(0,floorBot-12,LW,LH-floorBot+14);
+      ctx.drawImage(bg,0,ih*wallSplit,iw,ih*0.28,-14,L.wallY-1,LW+28,floorH);
+    }
+  }else{
+    drawCourt();
+    return;
+  }
+  for(const sx of [LW*.14,LW*.86]){
+    const lg=ctx.createRadialGradient(sx,0,0,sx,0,LW*.45);
+    lg.addColorStop(0,`rgba(255,220,150,${.08+.12*beatPulse})`);lg.addColorStop(1,'rgba(255,220,150,0)');
+    ctx.fillStyle=lg;ctx.fillRect(0,0,LW,L.wallY);
+  }
+}
+
 function drawLaneMarkers(){
   if(mode!=='challenge')return;
   for(let i=0;i<3;i++){
@@ -1147,7 +1182,8 @@ function draw(){
   ctx.save();
   ctx.beginPath();ctx.rect(0,0,LW,LH);ctx.clip();
 
-  drawCourt();
+  if(scene==='rhythm_lobby'||scene==='rhythm_play')drawRhythmCourt();
+  else drawCourt();
   if(scene==='menu'){drawParts();drawMenu();drawCurtain();ctx.restore();return;}
   if(scene==='pk_lobby'){drawParts();drawPkLobby();drawCurtain();ctx.restore();return;}
   if(scene==='pk_duel'){drawPkDuel();drawParts();drawPops();drawCurtain();ctx.restore();return;}
