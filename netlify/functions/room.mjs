@@ -228,7 +228,7 @@ export default async (req) => {
     return new Response(null, { status: 204, headers: CORS });
   }
 
-  const store = getStore("streetball-rooms");
+  const store = getStore({ name: "streetball-rooms", consistency: "strong" });
   const url = new URL(req.url);
 
   if (req.method === "GET") {
