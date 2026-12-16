@@ -162,23 +162,28 @@ function layout(){
 }
 
 // ================== 全服实时排行榜 + 本地缓存兜底 ==================
+const NPC_NAME_KEYS={
+  '街球王阿酷':'npcCool','灌篮大胖':'npcBiggie','闪电小美':'npcMia','捣蛋小浣熊':'npcRaccoon','公园老爷爷':'npcGrandpa',
+  '街球小旋风':'npcCyclone','琴键小能手':'npcPiano','节奏小将':'npcBeat','阿狸小猫':'npcAliCat','快乐投篮手':'npcHappy'
+};
+const dispLBName=r=>r.npcKey?T(r.npcKey):(NPC_NAME_KEYS[r.name]?T(NPC_NAME_KEYS[r.name]):r.name);
 const LB_DEFAULTS={
   easy:[
-    {name:'街球王阿酷',score:115,gender:'boy',isNpc:true},{name:'灌篮大胖',score:85,gender:'boy',isNpc:true},
-    {name:'闪电小美',score:60,gender:'girl',isNpc:true},{name:'捣蛋小浣熊',score:38,gender:'boy',isNpc:true},
-    {name:'公园老爷爷',score:20,gender:'boy',isNpc:true}
+    {name:'Cool Ace',npcKey:'npcCool',score:115,gender:'boy',isNpc:true},{name:'Dunk Biggie',npcKey:'npcBiggie',score:85,gender:'boy',isNpc:true},
+    {name:'Flash Mia',npcKey:'npcMia',score:60,gender:'girl',isNpc:true},{name:'Prank Raccoon',npcKey:'npcRaccoon',score:38,gender:'boy',isNpc:true},
+    {name:'Park Grandpa',npcKey:'npcGrandpa',score:20,gender:'boy',isNpc:true}
   ],
   challenge:[
-    {name:'街球王阿酷',score:95,gender:'boy',isNpc:true},{name:'灌篮大胖',score:70,gender:'boy',isNpc:true},
-    {name:'闪电小美',score:50,gender:'girl',isNpc:true},{name:'捣蛋小浣熊',score:30,gender:'boy',isNpc:true},
-    {name:'公园老爷爷',score:15,gender:'boy',isNpc:true}
+    {name:'Cool Ace',npcKey:'npcCool',score:95,gender:'boy',isNpc:true},{name:'Dunk Biggie',npcKey:'npcBiggie',score:70,gender:'boy',isNpc:true},
+    {name:'Flash Mia',npcKey:'npcMia',score:50,gender:'girl',isNpc:true},{name:'Prank Raccoon',npcKey:'npcRaccoon',score:30,gender:'boy',isNpc:true},
+    {name:'Park Grandpa',npcKey:'npcGrandpa',score:15,gender:'boy',isNpc:true}
   ],
   rhythm:[
-    {name:'街球小旋风',score:28500,gender:'boy',stars:3,maxCombo:12,isNpc:true},
-    {name:'琴键小能手',score:24800,gender:'girl',stars:3,maxCombo:9,isNpc:true},
-    {name:'节奏小将',score:21200,gender:'boy',stars:2,maxCombo:7,isNpc:true},
-    {name:'阿狸小猫',score:18500,gender:'cat',stars:2,maxCombo:6,isNpc:true},
-    {name:'快乐投篮手',score:15000,gender:'girl',stars:2,maxCombo:5,isNpc:true}
+    {name:'Hoop Cyclone',npcKey:'npcCyclone',score:28500,gender:'boy',stars:3,maxCombo:12,isNpc:true},
+    {name:'Piano Pro',npcKey:'npcPiano',score:24800,gender:'girl',stars:3,maxCombo:9,isNpc:true},
+    {name:'Beat Kid',npcKey:'npcBeat',score:21200,gender:'boy',stars:2,maxCombo:7,isNpc:true},
+    {name:'Ali Cat',npcKey:'npcAliCat',score:18500,gender:'cat',stars:2,maxCombo:6,isNpc:true},
+    {name:'Happy Shooter',npcKey:'npcHappy',score:15000,gender:'girl',stars:2,maxCombo:5,isNpc:true}
   ]
 };
 const lbCache={easy:null,challenge:null,rhythm:null};
@@ -309,7 +314,7 @@ function startTransition(label,cb){
 function startGame(m){
   mode=m;scene='intro';time=0;playTime=0;paused=false;
   facing=1;hoopLane=1;hoopFromLane=1;hoopMoveT=-1;hoopX=L.lanes[1];
-  Object.assign(prank,{state:'idle',next:6,mood:'smirk',moodT:0,say:'嘿嘿，准备接招吧！',sayT:2.8});
+  Object.assign(prank,{state:'idle',next:6,mood:'smirk',moodT:0,say:T('raccoonReady'),sayT:2.8});
   Object.assign(meter,{pos:.1,dir:1,target:.5,pause:0,flashT:0,flashPos:.5,flashType:''});
   shootCool=0;shootBlockedT=0;shootReadyFlash=0;
   cutIn={imgKey:'happy',t:0,dur:0,text:''};
@@ -488,7 +493,7 @@ function shoot(){
   else if(!dirOK){result='miss';kind='air';}
   else{result=j;kind=j==='perfect'?'swish':'rimIn';}
 
-  const jt={perfect:['完美!','#ffd23f'],good:['进球','#5ff2ff'],miss:['MISS','#ff6b6b']}[j];
+  const jt={perfect:[T('judgePerfect'),'#ffd23f'],good:[T('judgeGood'),'#5ff2ff'],miss:[T('judgeMiss'),'#ff6b6b']}[j];
   pop(jt[0],L.meter.x+meter.pos*L.meter.w,L.meter.y+L.meter.h+20,{color:jt[1],size:20,life:.55,stroke:'#000'});
 
   player.shotT=.38;
@@ -518,14 +523,14 @@ function resolve(b){
     st.combo++;st.maxCombo=Math.max(st.maxCombo,st.combo);
     if(b.result==='perfect'){st.perfect++;st.pStreak++;}else{st.good++;st.pStreak=0;}
     if(st.pStreak>=2&&!st.fire){
-      st.fire=true;SFX.fire();bigPop('🔥 着火了！得分×2','#ff8a00');
-      triggerCutIn('fire','🔥 着火觉醒!',1.45);
+      st.fire=true;SFX.fire();bigPop(T('fireOnPop'),'#ff8a00');
+      triggerCutIn('fire',T('fireCutIn'),1.45);
     }else if(st.combo%10===0){
-      triggerCutIn('fire',st.combo+' 连进!!',1.45);
+      triggerCutIn('fire',T('comboCutInBig',{n:st.combo}),1.45);
     }else if(b.result==='perfect'){
       triggerCutIn('fire','PERFECT!',1.15);
     }else if(st.combo%5===0){
-      triggerCutIn('happy',st.combo+' 连进!',1.15);
+      triggerCutIn('happy',T('comboCutIn',{n:st.combo}),1.15);
     }
     let pts=(b.result==='perfect'?4:2)+Math.min(4,Math.floor(st.combo/3));
     if(st.fire)pts*=2;
@@ -536,16 +541,16 @@ function resolve(b){
     burst(rx,ry+12,pf?28:14,pf?['#ffd23f','#fff','#ff8a00']:['#5ff2ff','#fff']);
     if(pf)shake=7;
     prank.mood='angry';prank.moodT=.9;
-    if(Math.random()<.35)say(pick(['哼！','不可能！','手气这么好！','可恶~']));
+    if(Math.random()<.35)say(T(pick(['raccoonAngry1','raccoonAngry2','raccoonAngry3','raccoonAngry4'])));
     player.cheerT=.6;
-    if(st.combo%10===0){feverT=1.8;SFX.fever();bigPop(`${st.combo} 连进！狂热时刻！`,'#ff4fd8');confetti();}
+    if(st.combo%10===0){feverT=1.8;SFX.fever();bigPop(T('feverPop',{n:st.combo}),'#ff4fd8');confetti();}
     vib(pf?25:12);
   }else{
     st.miss++;st.combo=0;st.pStreak=0;
-    if(st.fire){st.fire=false;pop('火灭了…',L.cx,L.playerY-180,{color:'#ccc',size:18,life:1});}
-    pop(b.why==='dir'?'方向不对！':'MISS',clamp(b.x1,70,LW-70),ry-44,{color:'#ff6b6b',size:24,life:.8,stroke:'#300'});
+    if(st.fire){st.fire=false;pop(T('fireOut'),L.cx,L.playerY-180,{color:'#ccc',size:18,life:1});}
+    pop(b.why==='dir'?T('wrongDir'):T('judgeMiss'),clamp(b.x1,70,LW-70),ry-44,{color:'#ff6b6b',size:24,life:.8,stroke:'#300'});
     prank.mood='laugh';prank.moodT=1;
-    if(Math.random()<.5)say(pick(['哈哈哈！','投歪啦~','略略略~']));
+    if(Math.random()<.5)say(T(pick(['raccoonLaugh1','raccoonLaugh2','raccoonLaugh3'])));
     player.sadT=.5;
   }
 }
@@ -686,11 +691,11 @@ function update(dt){
     player.enter=clamp(time/1.15);
     const ci=Math.floor((time-1.25)/.58);
     if(ci!==lastCount&&ci>=0&&ci<3){lastCount=ci;SFX.count();pop(String(3-ci),L.cx,(L.base+L.playerY)/2-30,{size:76,life:.52,vy:0,color:'#fff',stroke:'#1a0a00'});}
-    if(time>=3.0){scene='play';time=0;SFX.go();bigPop('开始！','#7dff6b');}
+    if(time>=3.0){scene='play';time=0;SFX.go();bigPop(T('goPop'),'#7dff6b');}
   }else if(scene==='play'){
     playTime+=dt;
     updateMeter(dt);
-    if(playTime>=DURATION){scene='over';time=0;SFX.buzzer();bigPop('时间到！','#ffd23f');}
+    if(playTime>=DURATION){scene='over';time=0;SFX.buzzer();bigPop(T('timeUpPop'),'#ffd23f');}
   }else if(scene==='over'){
     if(time>1.6)finish();
   }else if(scene==='end'){
@@ -738,23 +743,23 @@ window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(scene==='menu'){
     if(showLB){if(k==='escape')showLB=false;return;}
-    if(k==='1')startTransition('入门热身!',()=>startGame('easy'));
-    if(k==='2')startTransition('街头决战!',()=>startGame('challenge'));
-    if(k==='3')startTransition('街头联机!',()=>openPkLobby('duel'));
-    if(k==='4')startTransition('节奏选曲!',openRhythmLobby);
+    if(k==='1')startTransition(T('transEasy'),()=>startGame('easy'));
+    if(k==='2')startTransition(T('transChallenge'),()=>startGame('challenge'));
+    if(k==='3')startTransition(T('transPk'),()=>openPkLobby('duel'));
+    if(k==='4')startTransition(T('transRhythm'),openRhythmLobby);
     return;
   }
   if(scene==='rhythm_lobby'){
-    if(k==='escape')startTransition('回到街头',()=>{scene='menu';time=0;});
+    if(k==='escape')startTransition(T('transMenu'),()=>{scene='menu';time=0;});
     return;
   }
   if(scene==='pk_lobby'||scene==='pk_end'){
-    if(k==='escape'){if(scene==='pk_lobby')startTransition('回到街头',()=>{pkLeaveRoom();scene='menu';time=0;});}
+    if(k==='escape'){if(scene==='pk_lobby')startTransition(T('transMenu'),()=>{pkLeaveRoom();scene='menu';time=0;});}
     return;
   }
   if(scene==='end'||scene==='rhythm_end'){
     if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
-    if(k===' '||k==='enter'){e.preventDefault();if(scene==='rhythm_end')startTransition('再来一首!',()=>startRhythmGame(rhythm.selectedSongId));else startTransition('冲榜时间!',()=>startGame(mode));}return;
+    if(k===' '||k==='enter'){e.preventDefault();if(scene==='rhythm_end')startTransition(T('transReplaySong'),()=>startRhythmGame(rhythm.selectedSongId));else startTransition(T('transPlayAgain'),()=>startGame(mode));}return;
   }
   if(k==='escape'||k==='p'){openSettings();return;}
   if(scene==='rhythm_play'){

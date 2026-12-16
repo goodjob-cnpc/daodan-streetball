@@ -128,7 +128,7 @@ function drawViewToggle(customY=null){
     ag.addColorStop(0,'#3be8ff');ag.addColorStop(1,'#168dc7');
     ctx.fillStyle=ag;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke();
 
-    txt('📱手机',b.x+3+hw/2,by+b.h/2+0.5,10.5,onPhone?'#fff':'#c6d4e6',{stroke:onPhone?INK:null,sw:2.5});
+    txt(T('viewPhone'),b.x+3+hw/2,by+b.h/2+0.5,I18N.isEn()?9.5:10.5,onPhone?'#fff':'#c6d4e6',{stroke:onPhone?INK:null,sw:2.5});
     txt('iPad',b.x+3+hw*1.5,by+b.h/2+0.5,10.5,!onPhone?'#fff':'#c6d4e6',{stroke:!onPhone?INK:null,sw:2.5});
     ctx.restore();
     uiBtns.push({x:b.x-2,y:by-4,w:b.w+4,h:b.h+8,act:toggleViewMode});
@@ -282,7 +282,7 @@ function drawPrankster(){
   const tele=prank.state==='tele';
   const look=tele?Math.sign(prank.target-hoopLane):1;
   drawRaccoon(px,py,tele?'sneaky':prank.mood,time,prank.state==='move',look);
-  if(tele)bubble(px,py-114,prank.target<hoopLane?'◀ 嘿嘿要搬走啦~':'嘿嘿要搬走啦~ ▶','#e03131');
+  if(tele)bubble(px,py-114,T(prank.target<hoopLane?'raccoonMoveL':'raccoonMoveR'),'#e03131');
   else if(prank.sayT>0)bubble(px,py-114,prank.say,'#222');
 }
 
@@ -411,10 +411,10 @@ function drawControls(){
       ctx.fillStyle=kg;ctx.fill();
       ctx.lineWidth=2.8;ctx.strokeStyle=sel?'#ffd23f':'#c8e7ff';ctx.stroke();
       txt(['◀','▲','▶'][i],k.x+k.w/2,k.y+oy+k.h*.36,23,'#fff',{stroke:INK,sw:3.5});
-      txt(['左','中','右'][i],k.x+k.w/2,k.y+oy+k.h*.74,17,'#fff',{stroke:INK,sw:3.5});
+      txt([T('laneL'),T('laneM'),T('laneR')][i],k.x+k.w/2,k.y+oy+k.h*.74,17,'#fff',{stroke:INK,sw:3.5});
     });
   }else{
-    txt('单指点击屏幕任意空处也可投篮',16,L.shoot.y,13,'rgba(255,255,255,.9)',{align:'left',stroke:INK,sw:3.5});
+    txt(T('easyTapHint'),16,L.shoot.y,I18N.isEn()?12:13,'rgba(255,255,255,.9)',{align:'left',stroke:INK,sw:3.5});
   }
 
   const s=L.shoot;
@@ -447,7 +447,7 @@ function drawControls(){
     txt(shootCool.toFixed(1)+'s',cx,cy+1,18,'#7fdcff',{stroke:INK,sw:4.5});
   }else{
     circle(cx,cy,s.r+4);ctx.lineWidth=3.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
-    txt('投篮',cx,cy,20,'#fff',{stroke:INK,sw:5});
+    txt(T('btnShoot'),cx,cy,I18N.isEn()?16:20,'#fff',{stroke:INK,sw:5});
   }
 }
 
@@ -458,7 +458,7 @@ function drawHUD(){
   txt('SCORE',26,t+14,11,'#5ff2ff',{align:'left',stroke:INK,sw:2.5});
   txt(String(st.score),26,t+35,24,'#ffd23f',{align:'left',stroke:INK,sw:3.5});
   const lb=getLeaderboard(mode),top1=lb[0].score,top5=(lb[4]?lb[4].score:lb[lb.length-1].score);
-  let hint=st.score>top1?'👑 已登顶第1名！':(st.score>=top5?`距第1名差 ${top1-st.score+1} 分`:`再拿 ${top5-st.score} 分进前5!`);
+  let hint=st.score>top1?T('hintTop1'):(st.score>=top5?T('hintToTop1',{n:top1-st.score+1}):T('hintToTop5',{n:top5-st.score}));
   txt(hint,14,t+62,12,st.score>top1?'#ffd23f':'#fff',{align:'left',stroke:INK,sw:3});
 
   const remain=scene==='intro'?DURATION:Math.max(0,DURATION-playTime);
@@ -476,9 +476,9 @@ function drawHUD(){
   if(st.combo>=2){
     txt('COMBO ×'+st.combo,LW-74,t+22,16,'#ffd23f',{stroke:INK,sw:3.5});
   }else{
-    txt(mode==='easy'?'入门 · 单指':'挑战 · 双手',LW-74,t+22,13,'#fff',{stroke:INK,sw:3});
+    txt(T(mode==='easy'?'hudEasy':'hudChallenge'),LW-74,t+22,12.5,'#fff',{stroke:INK,sw:3});
   }
-  if(st.fire)txt('🔥 着火 ×2',LW-16,t+60,15,'#ff8a00',{align:'right',stroke:INK,sw:4});
+  if(st.fire)txt(T('fireX2'),LW-16,t+60,15,'#ff8a00',{align:'right',stroke:INK,sw:4});
   drawViewToggle();
 }
 
@@ -543,14 +543,14 @@ function drawLeaderboardModal(){
   ctx.fillStyle='rgba(8,8,28,.75)';ctx.fillRect(0,0,LW,LH);
   const w=Math.min(346,LW-24),h=512,x=L.cx-w/2,y=Math.max(L.safeT+12,(LH-h)/2);
   rr(x,y,w,h,22);ctx.fillStyle='#1f2654';ctx.fill();ctx.lineWidth=3.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
-  txt('🏆 全服街头排行榜',L.cx,y+28,21,'#ffd23f',{stroke:INK,sw:5});
-  const badge=lbLoading?'🔄 正在同步全服榜单...':(lbOnline[lbTab]?'🌐 全服实时榜（已同步）':'📱 本地缓存榜（离线兜底）');
+  txt(T('lbTitle'),L.cx,y+28,20.5,'#ffd23f',{stroke:INK,sw:5});
+  const badge=lbLoading?T('lbSyncing'):(lbOnline[lbTab]?T('lbOnline'):T('lbLocal'));
   txt(badge,L.cx,y+52,11.5,lbOnline[lbTab]?'#7dff6b':'#ffd23f',{weight:'700'});
   const tw=(w-56)/3;
-  [['easy','入门榜'],['challenge','挑战榜'],['rhythm','🎹 节奏榜']].forEach(([k,lb],i)=>{
+  [['easy',T('lbTabEasy')],['challenge',T('lbTabChallenge')],['rhythm',T('lbTabRhythm')]].forEach(([k,lb],i)=>{
     const bx=x+20+i*(tw+8),by=y+68,on=lbTab===k;
     rr(bx,by,tw,34,10);ctx.fillStyle=on?'#38e8ff':'rgba(255,255,255,.12)';ctx.fill();
-    txt(lb,bx+tw/2,by+17,12.5,on?'#11173b':'#fff');
+    txt(lb,bx+tw/2,by+17,12,on?'#11173b':'#fff');
     uiBtns.push({x:bx,y:by,w:tw,h:34,act:()=>{lbTab=k;fetchGlobalLeaderboard(k);}});
   });
   const list=getLeaderboard(lbTab).slice(0,8);
@@ -564,8 +564,8 @@ function drawLeaderboardModal(){
     txt(medal,x+38,ry+16.5,i<3?17:13,i<3?'#fff':'#aab');
     const gIcon=r.gender==='girl'?'👧':(r.gender==='cat'?'🐱':'👦');
     const extra=(lbTab==='rhythm'&&r.stars)?' '+'★'.repeat(r.stars):'';
-    txt(`${gIcon} ${r.name}${extra}`,x+56,ry+16.5,12.5,isMe?'#ffd23f':'#fff',{align:'left'});
-    txt(r.score+' 分',x+w-28,ry+16.5,13.5,isMe?'#ffd23f':'#7fdcff',{align:'right'});
+    txt(`${gIcon} ${dispLBName(r)}${extra}`,x+56,ry+16.5,12.5,isMe?'#ffd23f':'#fff',{align:'left'});
+    txt(T('scoreUnit',{score:r.score}),x+w-28,ry+16.5,13,isMe?'#ffd23f':'#7fdcff',{align:'right'});
   });
   const half=(w-48)/2;
   const _t=(k,v)=>typeof I18N!=='undefined'?I18N.t(k,v):k;
@@ -649,7 +649,7 @@ function drawCrowd(){
   ctx.restore();
 }
 
-const CHEER_MSGS=['666!!','起飞啦!!','MVP!!','宇宙第一!!','太强了!!','新街球王!!'];
+const CHEER_MSG_KEYS=['cheer1','cheer2','cheer3','cheer4','cheer5','cheer6'];
 
 function drawEndStage(){
   const out=endInfo.outcome;
@@ -657,7 +657,7 @@ function drawEndStage(){
     ctx.fillStyle='rgba(20,35,70,.45)';ctx.fillRect(0,0,LW,LH);
     drawPlayerFront(L.cx-58,L.playerY,1.08,'cry');
     drawRaccoon(L.cx+74,L.playerY-4,'laugh',time,false,1);
-    bubble(L.cx+74,L.playerY-114,'嘿嘿，下次再战呀~','#385280');
+    bubble(L.cx+74,L.playerY-114,T('raccoonEndFail'),'#385280');
   }else if(out==='win'){
     ctx.fillStyle='rgba(12,10,36,.38)';ctx.fillRect(0,0,LW,LH);
     for(let i=0;i<2;i++){
@@ -668,7 +668,7 @@ function drawEndStage(){
     drawPlayerFront(L.cx-50,L.playerY,1.1,'cheer');
     drawSprite(SPRITES.prop_trophy,L.cx+6,L.playerY-108,82,false);
     drawRaccoon(L.cx+78,L.playerY-4,'angry',time,false,-1);
-    bubble(L.cx+78,L.playerY-114,'可恶！下次守住！','#d63031');
+    bubble(L.cx+78,L.playerY-114,T('raccoonEndWin'),'#d63031');
   }else{
     const t=time,skyMix=clamp((t-1.4)/1.6);
     if(skyMix>0){
@@ -689,7 +689,7 @@ function drawEndStage(){
       const u=clamp((t-1.4)/2.4);
       ctx.save();ctx.translate(lerp(L.cx+65,LW+60,u),lerp(L.base,90,u));ctx.rotate(t*14);
       drawRaccoon(0,0,'angry',t,true,0);ctx.restore();
-      if(t<2.6)bubble(clamp(lerp(L.cx+65,LW-60,u),60,LW-60),lerp(L.base-80,100,u),'哇啊啊啊~','#ff4d6d');
+      if(t<2.6)bubble(clamp(lerp(L.cx+65,LW-60,u),60,LW-60),lerp(L.base-80,100,u),T('raccoonRocket'),'#ff4d6d');
     }else if(t<1.4){
       drawRaccoon(L.cx+78,L.base,'angry',t,false,-1);
     }
@@ -699,13 +699,13 @@ function drawEndStage(){
       if(ba>0){
         ctx.save();ctx.globalAlpha=ba;
         rr(16,L.safeT+18,LW-32,46,14);ctx.fillStyle='#ff2e63';ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.stroke();
-        txt('✨ 隐藏彩蛋！新·街球王诞生！✨',L.cx,L.safeT+41,17.5,'#ffd23f',{stroke:INK,sw:4});
+        txt(T('champBanner'),L.cx,L.safeT+41,I18N.isEn()?15.5:17.5,'#ffd23f',{stroke:INK,sw:4});
         ctx.restore();
       }
       for(let i=0;i<6;i++){
         const dx=(LW+140-((t*150+i*110)%(LW+220)));
         const dy=L.safeT+90+(i%3)*55;
-        txt(CHEER_MSGS[i],dx,dy,22,'#fff',{stroke:'#ff3b6b',sw:5});
+        txt(T(CHEER_MSG_KEYS[i]),dx,dy,22,'#fff',{stroke:'#ff3b6b',sw:5});
       }
     }
   }
@@ -726,19 +726,19 @@ function drawEnd(){
   ctx.lineWidth=3.5;ctx.strokeStyle=endInfo.outcome==='fail'?'#6b82b8':'#ffd23f';ctx.stroke();
   const pKey=endInfo.outcome==='champ'?'fire':(endInfo.outcome==='win'?'happy':'cry');
   drawPortraitBox(pKey,L.cx,y+44,72,72,-8);
-  const title=endInfo.outcome==='champ'?'👑 第 1 名 · 宇宙街球王!':(endInfo.outcome==='win'?`🎉 全服第 ${endInfo.rank} 名!`:'😭 继续冲榜，再来一局！');
-  txt(title,L.cx,y+96,18.5,endInfo.outcome==='fail'?'#a8c4ff':'#ffd23f',{stroke:INK,sw:5});
+  const title=endInfo.outcome==='champ'?T('endChamp'):(endInfo.outcome==='win'?T('endWin',{rank:endInfo.rank}):T('endFail'));
+  txt(title,L.cx,y+96,17.5,endInfo.outcome==='fail'?'#a8c4ff':'#ffd23f',{stroke:INK,sw:5});
   const thr=mode==='rhythm'?rhythm.song.starsThreshold:STARS[mode];
   const nStar=thr.filter(v=>st.score>=v).length;
   for(let i=0;i<3;i++)star(L.cx+(i-1)*42,y+124,14,i<nStar);
-  txt(String(st.score)+' 分',L.cx,y+160,36,'#fff',{stroke:INK,sw:6});
+  txt(T('scoreUnit',{score:st.score}),L.cx,y+160,34,'#fff',{stroke:INK,sw:6});
   if(mode==='rhythm'){
-    txt(`《${rhythm.song.title}》 · 晃倒阿狸 ${rhythm.ankleBrokenCount} 次 · 最高连击 ${st.maxCombo}`,L.cx,y+190,11.5,'#cde6ff',{weight:'600'});
+    txt(T('endRhythmStats',{title:T(rhythm.song.titleKey),n:rhythm.ankleBrokenCount,c:st.maxCombo}),L.cx,y+190,11,'#cde6ff',{weight:'600'});
   }else{
     const acc=st.shots?Math.round((st.perfect+st.good)/st.shots*100):0;
-    txt(`完美 ${st.perfect}  ·  进球 ${st.good}  ·  命中率 ${acc}%  ·  最高连击 ${st.maxCombo}`,L.cx,y+190,11.5,'#cde6ff',{weight:'600'});
+    txt(T('endStats',{p:st.perfect,g:st.good,acc,c:st.maxCombo}),L.cx,y+190,11,'#cde6ff',{weight:'600'});
   }
-  txt(lbOnline[mode]?'🌐 全服实时 Top 6':'📱 本地缓存 Top 6',L.cx,y+208,11,lbOnline[mode]?'#7dff6b':'#ffd23f',{weight:'700'});
+  txt(lbOnline[mode]?T('endTopOnline'):T('endTopLocal'),L.cx,y+208,11,lbOnline[mode]?'#7dff6b':'#ffd23f',{weight:'700'});
   const lb=getLeaderboard(mode).slice(0,6);
   lb.forEach((r,i)=>{
     const ry=y+220+i*29;
@@ -748,17 +748,17 @@ function drawEnd(){
     if(isCur){ctx.lineWidth=1.5;ctx.strokeStyle='#ffd23f';ctx.stroke();}
     txt(i<3?['🥇','🥈','🥉'][i]:String(i+1),x+34,ry+12.5,13,'#fff');
     const gIc=r.gender==='girl'?'👧':(r.gender==='cat'?'🐱':'👦');
-    txt(`${gIc} ${r.name}`,x+52,ry+12.5,12.5,isCur?'#ffd23f':'#eef',{align:'left'});
-    txt(r.score+' 分',x+w-26,ry+12.5,12.5,isCur?'#ffd23f':'#7fdcff',{align:'right'});
+    txt(`${gIc} ${dispLBName(r)}`,x+52,ry+12.5,12.5,isCur?'#ffd23f':'#eef',{align:'left'});
+    txt(T('scoreUnit',{score:r.score}),x+w-26,ry+12.5,12,isCur?'#ffd23f':'#7fdcff',{align:'right'});
   });
   if(mode==='rhythm'){
-    button(x+22,y+h-100,w-44,42,'🎹 再来一首','','#ff6b2b',()=>startTransition('再来一首!',()=>startRhythmGame(rhythm.selectedSongId)),{size:16.5,r:14,dark:'#c93c0e'});
+    button(x+22,y+h-100,w-44,42,T('btnReplaySong'),'','#ff6b2b',()=>startTransition(T('transReplaySong'),()=>startRhythmGame(rhythm.selectedSongId)),{size:16,r:14,dark:'#c93c0e'});
     const half=(w-52)/2;
-    button(x+22,y+h-50,half,38,'🎵 换首曲子','','#0ea5e9',()=>startTransition('节奏选曲!',openRhythmLobby),{size:14,r:12,dark:'#0369a1'});
-    button(x+30+half,y+h-50,half,38,'🏠 返回首页','','#3f4a96',()=>startTransition('回到街头',()=>{scene='menu';time=0;}),{size:14,r:12,dark:'#2a326e'});
+    button(x+22,y+h-50,half,38,T('btnSwitchSong'),'','#0ea5e9',()=>startTransition(T('transRhythm'),openRhythmLobby),{size:13.5,r:12,dark:'#0369a1'});
+    button(x+30+half,y+h-50,half,38,T('btnHome'),'','#3f4a96',()=>startTransition(T('transMenu'),()=>{scene='menu';time=0;}),{size:13.5,r:12,dark:'#2a326e'});
   }else{
-    button(x+22,y+h-100,w-44,42,'再来一局','','#ff6b2b',()=>startTransition('冲榜时间!',()=>startGame(mode)),{size:17,r:14,dark:'#c93c0e'});
-    button(x+22,y+h-50,w-44,38,'返回首页','','#3f4a96',()=>startTransition('回到街头',()=>{scene='menu';time=0;}),{size:15,r:14,dark:'#2a326e'});
+    button(x+22,y+h-100,w-44,42,T('btnPlayAgain'),'','#ff6b2b',()=>startTransition(T('transPlayAgain'),()=>startGame(mode)),{size:16.5,r:14,dark:'#c93c0e'});
+    button(x+22,y+h-50,w-44,38,T('btnHome'),'','#3f4a96',()=>startTransition(T('transMenu'),()=>{scene='menu';time=0;}),{size:15,r:14,dark:'#2a326e'});
   }
   ctx.restore();
 }
@@ -827,18 +827,18 @@ function drawPkLobby(){
   ctx.fillStyle='rgba(10,12,38,.58)';ctx.fillRect(0,0,LW,LH);
   const topY=L.safeT+14;
   drawViewToggle(topY);
-  button(14,topY,78,30,'← 返回','','#3b4899',()=>startTransition('回到街头',()=>{pkLeaveRoom();scene='menu';time=0;}),{size:13,r:10,dark:'#252f6b'});
+  button(14,topY,78,30,T('btnBack'),'','#3b4899',()=>startTransition(T('transMenu'),()=>{pkLeaveRoom();scene='menu';time=0;}),{size:13,r:10,dark:'#252f6b'});
 
   const compact=(LH<660);
   const cy0=topY+(compact?36:56);
-  txt('联机对战',L.cx,cy0,compact?28:32,'#ffd23f',{stroke:INK,sw:7});
-  txt('微信好友房 · AI 陪练 · 实时双人 PK',L.cx,cy0+26,12,'#7fdcff',{stroke:INK,sw:3});
+  txt(T('pkLobbyTitle'),L.cx,cy0,compact?28:32,'#ffd23f',{stroke:INK,sw:7});
+  txt(T('pkLobbySub'),L.cx,cy0+26,12,'#7fdcff',{stroke:INK,sw:3});
 
   // 模式选择双卡
   const cw=Math.min(344,LW-28),cx0=L.cx-cw/2,cardW=(cw-10)/2,cardH=compact?62:68,cardY=cy0+44;
   [
-    ['duel','🔥 1v1 斗牛','抢5 · 净胜2分','#ff6b2b','#c93c0e'],
-    ['speed','⚡ 竞速罚点','15秒 · 10球提速','#12b5e5','#0b6fa6']
+    ['duel',T('pkDuelCard'),T('pkDuelSub'),'#ff6b2b','#c93c0e'],
+    ['speed',T('pkSpeedCard'),T('pkSpeedSub'),'#12b5e5','#0b6fa6']
   ].forEach(([m,title,sub,c1,c2],i)=>{
     const x=cx0+i*(cardW+10),on=pk.mode===m;
     rr(x,cardY+3,cardW,cardH,14);ctx.fillStyle=INK;ctx.fill();
@@ -848,7 +848,7 @@ function drawPkLobby(){
     ctx.fillStyle=g;ctx.fill();
     ctx.lineWidth=on?3.5:2;ctx.strokeStyle=on?'#ffd23f':'#6878a8';ctx.stroke();
     txt(title,x+cardW/2,cardY+cardH*.38,16,'#fff',{stroke:INK,sw:4});
-    txt(sub,x+cardW/2,cardY+cardH*.72,11.5,on?'#fff7cc':'#9eb6de',{stroke:INK,sw:2.5});
+    txt(sub,x+cardW/2,cardY+cardH*.72,11,on?'#fff7cc':'#9eb6de',{stroke:INK,sw:2.5});
     uiBtns.push({x,y:cardY,w:cardW,h:cardH,act:()=>{SFX.tap();pkSetMode(m);}});
   });
 
@@ -867,7 +867,7 @@ function drawPkLobby(){
   txt('VS',0,0,38,'#ff6b2b',{stroke:'#ffd23f',sw:6});
   ctx.restore();
   txt(getDisplayName(),L.cx-82,stageY+14,12.5,'#7fdcff',{stroke:INK,sw:3});
-  const oppLabel=(pk.roomCode&&pk.meta&&pk.meta.players.length>=2)?pk.oppInfo.name:(pk.roomCode?'等待好友...':pk.oppInfo.name);
+  const oppLabel=(pk.roomCode&&pk.meta&&pk.meta.players.length>=2)?pk.oppInfo.name:(pk.roomCode?T('pkWaitingFriend'):pk.oppInfo.name);
   txt(oppLabel,L.cx+82,stageY+14,12.5,'#ffd23f',{stroke:INK,sw:3});
 
   // 好友房面板
@@ -876,30 +876,31 @@ function drawPkLobby(){
   ctx.lineWidth=2.5;ctx.strokeStyle=pk.roomCode?'#ffd23f':'#5fc8ff';ctx.stroke();
   if(pk.roomCode){
     const ready=pk.meta&&pk.meta.players.length>=2;
-    txt(`房间号  ${pk.roomCode}`,L.cx,panelY+panelH*.36,24,'#ffd23f',{stroke:INK,sw:4.5});
-    txt(ready?`✅ 好友 ${pk.oppInfo.name} 已就绪，随时开打！`:'⏳ 等待好友进房（点下方发微信邀请）',L.cx,panelY+panelH*.74,12,ready?'#7dff6b':'#cde6ff',{weight:'700'});
+    txt(T('pkRoomCode',{code:pk.roomCode}),L.cx,panelY+panelH*.36,24,'#ffd23f',{stroke:INK,sw:4.5});
+    txt(ready?T('pkFriendReady',{name:pk.oppInfo.name}):T('pkWaitInvite'),L.cx,panelY+panelH*.74,11.5,ready?'#7dff6b':'#cde6ff',{weight:'700'});
   }else{
-    txt('微信好友房 · 未建房',L.cx,panelY+panelH*.36,16,'#fff',{stroke:INK,sw:3.5});
-    txt('点下方创建 4 位房号发微信，或直接打 AI 陪练',L.cx,panelY+panelH*.72,11.5,'#9ed8ff',{weight:'700'});
+    txt(T('pkNoRoom'),L.cx,panelY+panelH*.36,15.5,'#fff',{stroke:INK,sw:3.5});
+    txt(T('pkNoRoomSub'),L.cx,panelY+panelH*.72,11.5,'#9ed8ff',{weight:'700'});
   }
 
   // 底部按钮区（避开微信/平台底部栏）
   const botPad=viewMode==='ipad'?22:Math.max(76,56+L.safeB);
   const b2Y=LH-botPad-46,b1Y=b2Y-56;
   const half=(cw-10)/2;
+  const modeShort=pk.mode==='duel'?T('pkDuelShort'):T('pkSpeedShort');
 
   if(!pk.roomCode){
-    button(cx0,b1Y,half,48,'🏠 创建好友房','','#28c77b',pkCreateRoom,{size:16,r:13,dark:'#188d55'});
-    button(cx0+half+10,b1Y,half,48,'🔑 房号加入','','#2f6fb5',openJoinModal,{size:16,r:13,dark:'#1f4a7a'});
-    button(cx0,b2Y,cw,48,`🤖 AI 陪练开打（${pk.mode==='duel'?'1v1斗牛':'竞速罚点'}）`,'','#ff6b2b',()=>pkStartAIMatch(pk.mode),{size:16,r:13,dark:'#c93c0e',border:'#ffd23f'});
+    button(cx0,b1Y,half,48,T('pkBtnCreate'),'','#28c77b',pkCreateRoom,{size:15,r:13,dark:'#188d55'});
+    button(cx0+half+10,b1Y,half,48,T('pkBtnJoin'),'','#2f6fb5',openJoinModal,{size:15,r:13,dark:'#1f4a7a'});
+    button(cx0,b2Y,cw,48,T('pkBtnAi',{mode:modeShort}),'','#ff6b2b',()=>pkStartAIMatch(pk.mode),{size:15.5,r:13,dark:'#c93c0e',border:'#ffd23f'});
   }else if(pk.meta&&pk.meta.players.length>=2){
-    button(cx0,b1Y,cw,50,`🔥 开始对战！（${pk.mode==='duel'?'1v1斗牛':'竞速罚点'}）`,'','#ff6b2b',()=>pkStartOnlineMatch(),{size:18,r:13,dark:'#c93c0e',border:'#ffd23f'});
-    button(cx0,b2Y,half,44,'📤 发微信邀请','','#28c77b',pkCopyWeChatInvite,{size:14.5,r:12,dark:'#188d55'});
-    button(cx0+half+10,b2Y,half,44,'🚪 离开房间','','#4b4f78',pkLeaveRoom,{size:14.5,r:12,dark:'#313456'});
+    button(cx0,b1Y,cw,50,T('pkBtnStart',{mode:modeShort}),'','#ff6b2b',()=>pkStartOnlineMatch(),{size:17,r:13,dark:'#c93c0e',border:'#ffd23f'});
+    button(cx0,b2Y,half,44,T('pkBtnShare'),'','#28c77b',pkCopyWeChatInvite,{size:14,r:12,dark:'#188d55'});
+    button(cx0+half+10,b2Y,half,44,T('pkBtnLeave'),'','#4b4f78',pkLeaveRoom,{size:14,r:12,dark:'#313456'});
   }else{
-    button(cx0,b1Y,cw,48,'📤 发微信邀好友（一键复制链接）','','#28c77b',pkCopyWeChatInvite,{size:15.5,r:13,dark:'#188d55',border:'#ffd23f'});
-    button(cx0,b2Y,half,44,'🤖 先打 AI 练手','','#ff6b2b',()=>pkStartAIMatch(pk.mode),{size:14,r:12,dark:'#c93c0e'});
-    button(cx0+half+10,b2Y,half,44,'🚪 离开房间','','#4b4f78',pkLeaveRoom,{size:14,r:12,dark:'#313456'});
+    button(cx0,b1Y,cw,48,T('pkBtnShareFull'),'','#28c77b',pkCopyWeChatInvite,{size:15,r:13,dark:'#188d55',border:'#ffd23f'});
+    button(cx0,b2Y,half,44,T('pkBtnAiShort'),'','#ff6b2b',()=>pkStartAIMatch(pk.mode),{size:13.5,r:12,dark:'#c93c0e'});
+    button(cx0+half+10,b2Y,half,44,T('pkBtnLeave'),'','#4b4f78',pkLeaveRoom,{size:13.5,r:12,dark:'#313456'});
   }
 
   if(pk.toastT>0&&pk.toast){
@@ -922,7 +923,7 @@ function drawPkControls(actionLabel,actionSub,isDefense,locked,coolSec=0,maxCool
     ctx.fillStyle=kg;ctx.fill();
     ctx.lineWidth=2.8;ctx.strokeStyle=sel?'#ffd23f':'#c8e7ff';ctx.stroke();
     txt(['◀','▲','▶'][i],k.x+k.w/2,k.y+oy+k.h*.36,23,'#fff',{stroke:INK,sw:3.5});
-    txt(['左','中','右'][i],k.x+k.w/2,k.y+oy+k.h*.74,17,'#fff',{stroke:INK,sw:3.5});
+    txt([T('laneL'),T('laneM'),T('laneR')][i],k.x+k.w/2,k.y+oy+k.h*.74,17,'#fff',{stroke:INK,sw:3.5});
   });
 
   const s=L.shoot,cx=s.x,cy=s.y;
@@ -934,8 +935,8 @@ function drawPkControls(actionLabel,actionSub,isDefense,locked,coolSec=0,maxCool
     sg.addColorStop(0,locked?'#3d5c7a':'#56f0ff');sg.addColorStop(1,locked?'#1c2d45':'#1175bd');
     ctx.fillStyle=sg;circle(cx,cy,s.r);ctx.fill();
     ctx.lineWidth=3.5;ctx.strokeStyle=locked?'#7c98b6':'#fff';ctx.stroke();
-    txt(locked?'已锁定':actionLabel,cx,cy-2,locked?15:18,'#fff',{stroke:INK,sw:4.5});
-    if(actionSub&&!locked)txt(actionSub,cx,cy+18,10.5,'#dff9ff',{stroke:INK,sw:2.5});
+    txt(locked?T('btnLocked'):actionLabel,cx,cy-2,locked?(I18N.isEn()?13:15):(I18N.isEn()?14:18),'#fff',{stroke:INK,sw:4.5});
+    if(actionSub&&!locked)txt(actionSub,cx,cy+18,10,'#dff9ff',{stroke:INK,sw:2.5});
   }else{
     drawBall(cx,cy,s.r,.15,false);
     if(coolSec>0){
@@ -949,10 +950,10 @@ function drawPkControls(actionLabel,actionSub,isDefense,locked,coolSec=0,maxCool
     }else if(locked){
       circle(cx,cy,s.r);ctx.fillStyle='rgba(12,14,34,.58)';ctx.fill();
       circle(cx,cy,s.r+4);ctx.lineWidth=3;ctx.strokeStyle='#7dff6b';ctx.stroke();
-      txt('已锁定',cx,cy,15,'#7dff6b',{stroke:INK,sw:4});
+      txt(T('btnLocked'),cx,cy,I18N.isEn()?13:15,'#7dff6b',{stroke:INK,sw:4});
     }else{
       circle(cx,cy,s.r+4);ctx.lineWidth=3.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
-      txt(actionLabel,cx,cy,19,'#fff',{stroke:INK,sw:5});
+      txt(actionLabel,cx,cy,I18N.isEn()?15.5:19,'#fff',{stroke:INK,sw:5});
     }
   }
 }
@@ -982,7 +983,7 @@ function drawPkDuel(){
 
   if(d.phase==='pick'||d.phase==='wait'){
     const sec=Math.ceil(d.phase==='pick'?d.pickTimer:d.waitTimer);
-    const badgeText=d.oppLocked?'✅ 对手已锁定':(d.phase==='wait'?`⏳ 对手剩余 ${sec}s...`:(isOff?'? 对手预判中...':'? 对手瞄准中...'));
+    const badgeText=d.oppLocked?T('pkOppLocked'):(d.phase==='wait'?T('pkOppLeft',{sec}):(isOff?T('pkOppPredict'):T('pkOppAim')));
     bubble(defX,L.base-96,badgeText,d.oppLocked?'#188d55':'#5b21b6');
   }
 
@@ -1021,7 +1022,7 @@ function drawPkDuel(){
   const sbW=viewMode==='ipad'?Math.min(420,LW-200):Math.min(350,LW-24),sbX=L.cx-sbW/2;
   rr(sbX,t,sbW,44,12);ctx.fillStyle='rgba(20,27,64,.92)';ctx.fill();
   ctx.lineWidth=2.5;ctx.strokeStyle='#5fc8ff';ctx.stroke();
-  txt(`你 ${myScore}`,sbX+44,t+22,17,'#7fdcff',{stroke:INK,sw:3.5});
+  txt(T('pkYouScore',{s:myScore}),sbX+44,t+22,16.5,'#7fdcff',{stroke:INK,sw:3.5});
   const deuce=(myScore>=4||oppScore>=4);
   const ringX=L.cx,ringY=t+22;
   const activeCount=(d.phase==='pick'||d.phase==='wait');
@@ -1036,11 +1037,11 @@ function drawPkDuel(){
   }
   const ringLabel=activeCount?`${Math.ceil(remSec)}s`:'VS';
   txt(ringLabel,ringX,ringY,13,urgent?'#ff6b81':(d.phase==='wait'?'#56f0ff':(deuce?'#ff8a00':'#ffd23f')),{stroke:INK,sw:3});
-  txt(`${oppScore} 对手`,sbX+sbW-46,t+22,16,'#ffd23f',{stroke:INK,sw:3.5});
+  txt(T('pkOppScore',{s:oppScore}),sbX+sbW-46,t+22,15.5,'#ffd23f',{stroke:INK,sw:3.5});
   if(viewMode==='ipad'){
-    txt(deuce?'⚡ 赛点加赛（需胜2分）':'抢5 · 净胜2分',L.cx,t+56,11.5,deuce?'#ff8a00':'#cde6ff',{stroke:INK,sw:2.8});
+    txt(deuce?T('pkDeuce'):T('pkDuelSub'),L.cx,t+56,11.5,deuce?'#ff8a00':'#cde6ff',{stroke:INK,sw:2.8});
   }else{
-    txt(deuce?'⚡ 赛点加赛（需胜2分）':'抢5 · 净胜2分',14,t+66,11,deuce?'#ff8a00':'#cde6ff',{align:'left',stroke:INK,sw:2.8});
+    txt(deuce?T('pkDeuce'):T('pkDuelSub'),14,t+66,11,deuce?'#ff8a00':'#cde6ff',{align:'left',stroke:INK,sw:2.8});
   }
 
   const by=viewMode==='ipad'?t+70:t+86;
@@ -1049,22 +1050,22 @@ function drawPkDuel(){
     const bw=Math.min(340,LW-24),bx=L.cx-bw/2;
     skewPanel(bx,by,bw/2-2,30,-6);ctx.fillStyle='#c93c0e';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
     skewPanel(bx+bw/2+2,by,bw/2-2,30,-6);ctx.fillStyle='#1363a6';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#56f0ff';ctx.stroke();
-    txt(`攻:${pkLaneLabel(attC.lane)} ${pkPickTierLabel(attC.tier)}`,bx+bw*.24,by+15,11.5,'#fff',{stroke:INK,sw:3});
-    txt(`守:${pkLaneLabel(defC.lane)} ${pkPickTierLabel(defC.tier)}`,bx+bw*.76,by+15,11.5,'#fff',{stroke:INK,sw:3});
+    txt(T('pkOffTag',{lane:pkLaneLabel(attC.lane),tier:pkPickTierLabel(attC.tier)}),bx+bw*.24,by+15,11,'#fff',{stroke:INK,sw:3});
+    txt(T('pkDefTag',{lane:pkLaneLabel(defC.lane),tier:pkPickTierLabel(defC.tier)}),bx+bw*.76,by+15,11,'#fff',{stroke:INK,sw:3});
     txt('⚡',L.cx,by+15,17,'#ffd23f',{stroke:INK,sw:3});
   }else{
     const bw=Math.min(280,LW-40);
     skewPanel(L.cx-bw/2,by,bw,28,-8);
     ctx.fillStyle=isOff?'#b82935':'#0e6ba8';ctx.fill();
     ctx.lineWidth=2.5;ctx.strokeStyle=isOff?'#ffd23f':'#56f0ff';ctx.stroke();
-    const waitText=d.waitTimer>0?`已锁定！等待对手出招（${Math.ceil(d.waitTimer)}s）`:'对手超时！自动判 MISS 结算中...';
-    const msg=d.phase==='wait'?waitText:(isOff?'⚔️ 你的进攻回合 · 暗选方向':'🛡️ 你的防守回合 · 预判封盖');
-    txt(msg,L.cx,by+14,12.5,'#fff',{stroke:INK,sw:3});
+    const waitText=d.waitTimer>0?T('pkWaitLock',{sec:Math.ceil(d.waitTimer)}):T('pkTimeoutAuto');
+    const msg=d.phase==='wait'?waitText:(isOff?T('pkTurnOff'):T('pkTurnDef'));
+    txt(msg,L.cx,by+14,12,'#fff',{stroke:INK,sw:3});
   }
 
   drawViewToggle();
   drawMeter();
-  drawPkControls(isOff?'投篮':'🛡️ 封盖',isOff?'':'封盖',!isOff,d.myLocked||d.phase==='reveal',0,1);
+  drawPkControls(isOff?T('btnShoot'):T('btnBlock'),isOff?'':T('btnBlockSub'),!isOff,d.myLocked||d.phase==='reveal',0,1);
 }
 
 function drawPkSpeed(){
@@ -1074,14 +1075,14 @@ function drawPkSpeed(){
   ctx.strokeStyle='rgba(56,232,255,.45)';ctx.lineWidth=5;ctx.setLineDash([10,6]);
   line(L.lanes[0]-22,L.base+6,L.lanes[2]+22,L.base+6);
   ctx.setLineDash([]);
-  txt('同步捣蛋轨',L.lanes[2]+10,L.base+22,10,'rgba(127,220,255,.85)',{align:'right',stroke:INK,sw:2.5});
+  txt(T('pkSyncTrack'),L.lanes[2]+10,L.base+22,10,'rgba(127,220,255,.85)',{align:'right',stroke:INK,sw:2.5});
   ctx.restore();
 
   drawLaneMarkers();
   drawHoopBack(hoopX);
   drawRaccoon(hoopX-56,L.base+6,sp.hoopInfo.state==='tele'?'sneaky':'smirk',time,sp.hoopInfo.state==='move',1);
   if(sp.hoopInfo.state==='tele'){
-    bubble(hoopX-56,L.base-104,sp.hoopInfo.targetLane<sp.hoopInfo.fromLane?'◀ 要搬框啦~':'要搬框啦~ ▶','#e03131');
+    bubble(hoopX-56,L.base-104,T(sp.hoopInfo.targetLane<sp.hoopInfo.fromLane?'pkMoveHoopL':'pkMoveHoopR'),'#e03131');
   }
   pk.balls.filter(b=>b.phase==='drop'||b.phase==='rim').forEach(b=>{ctx.globalAlpha=clamp(b.alpha);drawBall(b.x,b.y,b.r,b.rot,b.fire);ctx.globalAlpha=1;});
   drawHoopFront(hoopX);
@@ -1102,18 +1103,18 @@ function drawPkSpeed(){
   const sideW=Math.min(138,(LW-76)/2);
   // 左侧：自己
   rr(10,t,sideW,46,10);ctx.fillStyle='rgba(20,30,68,.9)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#5fc8ff';ctx.stroke();
-  txt(`你 ${sp.myGoals}球 ★${sp.myPerfects}`,18,t+14,11.5,'#7fdcff',{align:'left',stroke:INK,sw:2.5});
+  txt(T('pkSpeedYou',{g:sp.myGoals,p:sp.myPerfects}),18,t+14,11.5,'#7fdcff',{align:'left',stroke:INK,sw:2.5});
   drawPipRow(sp.myShots,18,t+32,4.2,3.4,false);
 
   // 中间倒计时
   circle(L.cx,t+23,25);ctx.fillStyle='#1e2447';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=rem<=5?'#ff4d6d':'#ffd23f';ctx.stroke();
   txt(Math.ceil(rem)+'s',L.cx,t+22,18,rem<=5?'#ff6b81':'#ffd23f',{stroke:INK,sw:3.5});
-  txt(`剩 ${Math.max(0,SPEED_MAX_SHOTS-sp.myShots.length)} 球`,L.cx,t+56,10.5,'#fff',{stroke:INK,sw:2.8});
+  txt(T('pkSpeedRem',{n:Math.max(0,SPEED_MAX_SHOTS-sp.myShots.length)}),L.cx,t+56,10.5,'#fff',{stroke:INK,sw:2.8});
 
   // 右侧：对手
   const rx=LW-10-sideW;
   rr(rx,t,sideW,46,10);ctx.fillStyle='rgba(36,24,62,.9)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
-  txt(`${sp.oppGoals}球 ★${sp.oppPerfects} 对手`,rx+sideW-8,t+14,11.5,'#ffd23f',{align:'right',stroke:INK,sw:2.5});
+  txt(T('pkSpeedOpp',{g:sp.oppGoals,p:sp.oppPerfects}),rx+sideW-8,t+14,11.5,'#ffd23f',{align:'right',stroke:INK,sw:2.5});
   drawPipRow(sp.oppShots,rx+sideW-14,t+32,4.2,3.4,true);
 
   if(sp.oppToastT>0&&sp.oppToast){
@@ -1128,17 +1129,17 @@ function drawPkSpeed(){
   const myBadgeY=t+54;
   rr(12,myBadgeY,88,22,7);
   ctx.fillStyle='#ff6b2b';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
-  txt(`⚡ 提速 ×${mult}`,56,myBadgeY+11,10.5,'#fff',{stroke:INK,sw:2.5});
+  txt(T('pkSpeedMult',{m:mult}),56,myBadgeY+11,10.5,'#fff',{stroke:INK,sw:2.5});
 
   if(sp.phase==='wait'){
     rr(L.cx-120,L.base-18,240,30,10);ctx.fillStyle='rgba(16,22,52,.92)';ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;ctx.stroke();
-    txt('已投完 10 球，等待对手结算...',L.cx,L.base-3,12,'#ffd23f');
+    txt(T('pkSpeedDone'),L.cx,L.base-3,12,'#ffd23f');
   }
 
   drawCutIn();
   drawViewToggle();
   drawMeter();
-  drawPkControls('连投','',false,sp.myFinished||sp.phase!=='play',shootCool,SPEED_COOLDOWN);
+  drawPkControls(T('btnRapid'),'',false,sp.myFinished||sp.phase!=='play',shootCool,SPEED_COOLDOWN);
 }
 
 function drawPkEnd(){
@@ -1156,9 +1157,9 @@ function drawPkEnd(){
   rr(x,y,w,h,22);ctx.fillStyle='rgba(22,26,68,.95)';ctx.fill();
   ctx.lineWidth=3.5;ctx.strokeStyle=res==='win'?'#ffd23f':(res==='draw'?'#5fc8ff':'#6b82b8');ctx.stroke();
 
-  const title=res==='win'?'🏆 PK 对决胜利！':(res==='draw'?'🤝 势均力敌 · 平局！':'😭 惜败一筹 · 再战一局！');
-  txt(title,L.cx,y+36,21,res==='win'?'#ffd23f':(res==='draw'?'#7fdcff':'#a8c4ff'),{stroke:INK,sw:5});
-  txt(pk.end.reason,L.cx,y+66,12.5,'#fff',{weight:'700'});
+  const title=res==='win'?T('pkEndWin'):(res==='draw'?T('pkEndDraw'):T('pkEndLose'));
+  txt(title,L.cx,y+36,20.5,res==='win'?'#ffd23f':(res==='draw'?'#7fdcff':'#a8c4ff'),{stroke:INK,sw:5});
+  txt(pk.end.reason,L.cx,y+66,12,'#fff',{weight:'700'});
 
   // 比分主面板
   rr(x+18,y+86,w-36,88,14);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#4c5d99';ctx.stroke();
@@ -1168,26 +1169,26 @@ function drawPkEnd(){
 
   if(pk.mode==='speed'){
     const sp=pk.speed;
-    txt(`你：${sp.myGoals}球（★${sp.myPerfects}完美）`,x+24,y+192,12,'#7fdcff',{align:'left'});
+    txt(T('pkEndSpeedYou',{g:sp.myGoals,p:sp.myPerfects}),x+24,y+192,12,'#7fdcff',{align:'left'});
     drawPipRow(sp.myShots,x+24,y+212,5.5,6,false);
-    txt(`对手：${sp.oppGoals}球（★${sp.oppPerfects}完美）`,x+24,y+236,12,'#ffd23f',{align:'left'});
+    txt(T('pkEndSpeedOpp',{g:sp.oppGoals,p:sp.oppPerfects}),x+24,y+236,12,'#ffd23f',{align:'left'});
     drawPipRow(sp.oppShots,x+24,y+256,5.5,6,false);
   }else{
-    txt(`共激战 ${pk.duel.history.length} 回合（抢5净胜2分赛制）`,L.cx,y+200,12.5,'#cde6ff');
+    txt(T('pkEndDuelRounds',{n:pk.duel.history.length}),L.cx,y+200,12,'#cde6ff');
     const hist=pk.duel.history.slice(-10);
     hist.forEach((h,i)=>{
       const px=L.cx-((hist.length-1)*24)/2+i*24;
       circle(px,y+236,9);
       ctx.fillStyle=h.scored?(h.offense?'#28c77b':'#ff4d6d'):(h.offense?'#6c768e':'#38e8ff');
       ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=INK;ctx.stroke();
-      txt(h.offense?'攻':'守',px,y+236,9.5,'#fff');
+      txt(h.offense?T('pkTagOff'):T('pkTagDef'),px,y+236,9.5,'#fff');
     });
   }
 
-  button(x+20,y+h-114,w-40,42,'🔄 再来一局','','#ff6b2b',()=>pkRematch(pk.mode),{size:16,r:13,dark:'#c93c0e',border:'#ffd23f'});
+  button(x+20,y+h-114,w-40,42,T('pkBtnRematch'),'','#ff6b2b',()=>pkRematch(pk.mode),{size:16,r:13,dark:'#c93c0e',border:'#ffd23f'});
   const half=(w-48)/2;
-  button(x+20,y+h-62,half,40,pk.mode==='duel'?'⚡ 玩竞速罚点':'🔥 玩1v1斗牛','','#12b5e5',()=>pkRematch(pk.mode==='duel'?'speed':'duel'),{size:13,r:12,dark:'#0b6fa6'});
-  button(x+28+half,y+h-62,half,40,'🏠 返回大厅','','#3f4a96',()=>{scene='pk_lobby';time=0;},{size:13.5,r:12,dark:'#2a326e'});
+  button(x+20,y+h-62,half,40,pk.mode==='duel'?T('pkBtnToSpeed'):T('pkBtnToDuel'),'','#12b5e5',()=>pkRematch(pk.mode==='duel'?'speed':'duel'),{size:13,r:12,dark:'#0b6fa6'});
+  button(x+28+half,y+h-62,half,40,T('pkBtnLobby'),'','#3f4a96',()=>{scene='pk_lobby';time=0;},{size:13.5,r:12,dark:'#2a326e'});
 }
 
 function draw(){

@@ -63,15 +63,15 @@ function resolveSpeedWinner(me,opp){
   const mg=me.goals||0,og=opp.goals||0,mp=me.perfects||0,op=opp.perfects||0;
   if(mg!==og){
     return mg>og
-      ?{result:'win',reason:`进球数领先 (${mg} vs ${og}) 获胜！`}
-      :{result:'lose',reason:`对手进球更多 (${mg} vs ${og})`};
+      ?{result:'win',reason:T('pkSpeedWinGoals',{mg,og})}
+      :{result:'lose',reason:T('pkSpeedLoseGoals',{mg,og})};
   }
   if(mp!==op){
     return mp>op
-      ?{result:'win',reason:`进球相同(${mg}) · ★完美球 (${mp} vs ${op}) 绝杀！`}
-      :{result:'lose',reason:`进球相同(${mg}) · 对手★完美球更多 (${op} vs ${mp})`};
+      ?{result:'win',reason:T('pkSpeedWinPerf',{mg,mp,op})}
+      :{result:'lose',reason:T('pkSpeedLosePerf',{mg,op,mp})};
   }
-  return {result:'draw',reason:`同进 ${mg} 球且 ★完美 ${mp} 球 · 势均力敌打平！`};
+  return {result:'draw',reason:T('pkSpeedDrawReason',{mg,mp})};
 }
 
 function buildSpeedTimeline(seed){
@@ -131,7 +131,7 @@ function buildAISpeedSchedule(seed){
 }
 
 function pkPickTierLabel(t){return t==='perfect'?'PERFECT':(t==='good'?'GOOD':'MISS');}
-function pkLaneLabel(i){return i===0?'左路':(i===1?'中路':'右路');}
+function pkLaneLabel(i){return i===0?T('laneNameL'):(i===1?T('laneNameM'):T('laneNameR'));}
 
 const pk={
   mode:'duel',
@@ -146,7 +146,7 @@ const pk={
   busy:false,
   toast:'',
   toastT:0,
-  oppInfo:{name:'绿鞋少女 AI',gender:'girl'},
+  oppInfo:{name:typeof T==='function'?T('pkAiGirl'):'Hoop Star AI',gender:'girl'},
   balls:[],
   duel:{
     phase:'intro',
@@ -199,7 +199,7 @@ function pkGetMyInfo(){return {name:getDisplayName(),gender:playerGender};}
 function pkSyncOppFromMeta(){
   if(pk.isAI||!pk.meta||!Array.isArray(pk.meta.players))return;
   const opp=pk.meta.players.find(p=>p.slot!==pk.mySlot);
-  if(opp)pk.oppInfo={name:opp.name||'街球好友',gender:opp.gender==='girl'?'girl':'boy'};
+  if(opp)pk.oppInfo={name:opp.name||T('pkFriendDefault'),gender:opp.gender==='girl'?'girl':'boy'};
 }
 
 function openPkLobby(preferredMode){
@@ -225,23 +225,23 @@ async function pkApi(method,body,query=''){
 
 async function pkCreateRoom(){
   if(pk.busy)return;
-  pk.busy=true;pkShowToast('正在创建微信好友房...',2);
+  pk.busy=true;pkShowToast(T('pkToastCreating'),2);
   try{
     const me=pkGetMyInfo();
     const data=await pkApi('POST',{action:'create',mode:pk.mode,name:me.name,gender:me.gender,pid:pkPid});
     pk.isAI=false;pk.roomCode=data.code;pk.mySlot=data.slot;pk.meta=data.meta;
     pk.matchId=data.meta.matchId||0;pk.seed=data.meta.seed||1;pk.pollAcc=0;
-    pkShowToast(`✅ 房间 ${data.code} 创建成功！点下方发给微信好友`,3.2);
+    pkShowToast(T('pkToastCreated',{code:data.code}),3.2);
   }catch(e){
-    pkShowToast('❌ 创建失败：网络未连接，可先玩 AI 陪练',3.2);
+    pkShowToast(T('pkToastCreateFail'),3.2);
   }finally{pk.busy=false;}
 }
 
 async function pkJoinRoom(rawCode){
   const code=String(rawCode||'').replace(/\D/g,'').slice(0,4);
-  if(code.length!==4){pkShowToast('请输入完整的 4 位数字房间号',2.5);return false;}
+  if(code.length!==4){pkShowToast(T('pkToastNeedCode'),2.5);return false;}
   if(pk.busy)return false;
-  pk.busy=true;pkShowToast(`正在加入房间 ${code}...`,2);
+  pk.busy=true;pkShowToast(T('pkToastJoining',{code}),2);
   try{
     const me=pkGetMyInfo();
     const data=await pkApi('POST',{action:'join',code,name:me.name,gender:me.gender,pid:pkPid});
@@ -254,11 +254,11 @@ async function pkJoinRoom(rawCode){
       pkBeginOnlineMatch(data.meta,data.state);
     }else{
       scene='pk_lobby';
-      pkShowToast(`🎉 已进入 ${code} 号房！准备开战`,2.8);
+      pkShowToast(T('pkToastJoined',{code}),2.8);
     }
     return true;
   }catch(e){
-    const msg=e.message==='room_full'?'房间已满 (2/2)':(e.message==='room_not_found'?'未找到该房间号':'加入失败，请检查房号');
+    const msg=e.message==='room_full'?T('pkToastFull'):(e.message==='room_not_found'?T('pkToastNotFound'):T('pkToastJoinFail'));
     pkShowToast('❌ '+msg,3);
     return false;
   }finally{pk.busy=false;}
@@ -268,7 +268,7 @@ async function pkSetMode(m){
   if(m!=='duel'&&m!=='speed')return;
   pk.mode=m;
   if(!pk.roomCode||pk.isAI)return;
-  if(pk.mySlot!==0){pkShowToast('仅房主可切换玩法模式',2);return;}
+  if(pk.mySlot!==0){pkShowToast(T('pkToastHostOnly'),2);return;}
   try{
     const data=await pkApi('POST',{action:'set_mode',code:pk.roomCode,pid:pkPid,mode:m});
     pk.meta=data.meta;
@@ -276,12 +276,12 @@ async function pkSetMode(m){
 }
 
 function pkCopyWeChatInvite(){
-  if(!pk.roomCode){pkShowToast('请先点击「创建微信好友房」',2);return;}
+  if(!pk.roomCode){pkShowToast(T('pkToastNeedRoom'),2);return;}
   const base=(typeof location!=='undefined'&&location.origin&&location.origin.startsWith('http'))
     ?`${location.origin}${location.pathname}`
     :'https://daodan-streetball-2026.netlify.app/';
   const url=`${base}?room=${pk.roomCode}`;
-  const text=`🏀 来和我单挑《捣蛋街头篮球》！房间号 ${pk.roomCode}，点链接直接进房开打：${url}`;
+  const text=T('pkInviteText',{code:pk.roomCode,url});
   const fallbackCopy=()=>{
     try{
       const ta=document.createElement('textarea');
@@ -289,11 +289,11 @@ function pkCopyWeChatInvite(){
       ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
       document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);
       document.execCommand('copy');document.body.removeChild(ta);
-      pkShowToast(`✅ 已复制房间 ${pk.roomCode} 微信邀请链接！`,3.2);
-    }catch(err){pkShowToast(`房号 ${pk.roomCode}，直接发给好友输入即可`,3.2);}
+      pkShowToast(T('pkToastCopied',{code:pk.roomCode}),3.2);
+    }catch(err){pkShowToast(T('pkToastCopyFallback',{code:pk.roomCode}),3.2);}
   };
   if(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(()=>pkShowToast(`✅ 已复制房间 ${pk.roomCode} 微信邀请链接！`,3.2)).catch(fallbackCopy);
+    navigator.clipboard.writeText(text).then(()=>pkShowToast(T('pkToastCopied',{code:pk.roomCode}),3.2)).catch(fallbackCopy);
   }else fallbackCopy();
 }
 
@@ -303,7 +303,7 @@ function pkLeaveRoom(){
 
 async function pkStartOnlineMatch(overrideMode){
   if(pk.busy||!pk.roomCode||pk.isAI)return;
-  if(!pk.meta||pk.meta.players.length<2){pkShowToast('等待好友进房后再开战！',2.4);return;}
+  if(!pk.meta||pk.meta.players.length<2){pkShowToast(T('pkToastWaitFriend'),2.4);return;}
   pk.busy=true;
   try{
     const action=pk.matchId>0?'rematch':'start';
@@ -311,7 +311,7 @@ async function pkStartOnlineMatch(overrideMode){
     pk.meta=data.meta;
     pkBeginOnlineMatch(data.meta,data.state);
   }catch(e){
-    pkShowToast('❌ 开局同步失败，请重试',2.4);
+    pkShowToast(T('pkToastSyncFail'),2.4);
   }finally{pk.busy=false;}
 }
 
@@ -322,8 +322,8 @@ function pkStartAIMatch(m){
   pk.mySlot=0;
   pk.matchId=1;
   pk.seed=Math.floor(100000+Math.random()*900000);
-  pk.oppInfo=playerGender==='boy'?{name:'绿鞋少女 AI',gender:'girl'}:{name:'绿鞋少年 AI',gender:'boy'};
-  const label=pk.mode==='duel'?'1v1 斗牛开战!':'竞速罚点开始!';
+  pk.oppInfo=playerGender==='boy'?{name:T('pkAiGirl'),gender:'girl'}:{name:T('pkAiBoy'),gender:'boy'};
+  const label=pk.mode==='duel'?T('pkTransDuel'):T('pkTransSpeed');
   startTransition(label,()=>pkEnterMatch());
 }
 
@@ -333,7 +333,7 @@ function pkBeginOnlineMatch(meta,state){
   pk.matchId=meta.matchId||1;
   pk.seed=meta.seed||1;
   pkSyncOppFromMeta();
-  const label=pk.mode==='duel'?'1v1 斗牛对决!':'15秒竞速罚点!';
+  const label=pk.mode==='duel'?T('pkTransDuelLive'):T('pkTransSpeedLive');
   startTransition(label,()=>pkEnterMatch(state));
 }
 
@@ -369,7 +369,7 @@ function pkEnterMatch(initialState){
       aiSchedule:pk.isAI?buildAISpeedSchedule(pk.seed):[],
       lastCount:-1
     });
-    Object.assign(prank,{state:'idle',mood:'smirk',moodT:0,say:'竞速开始啦！',sayT:1.8,target:1,moveDur:.45});
+    Object.assign(prank,{state:'idle',mood:'smirk',moodT:0,say:T('pkSpeedRaccoon'),sayT:1.8,target:1,moveDur:.45});
   }
 }
 
@@ -407,7 +407,7 @@ function pkLockDuelChoice(autoTimeout=false){
   }
   const choice={lane:facing,tier};
   d.myLocked=true;d.myChoice=choice;d.phase='wait';d.t=0;d.waitTimer=5.0;
-  const jt={perfect:['锁定 PERFECT!','#ffd23f'],good:['锁定 GOOD!','#5ff2ff'],miss:['锁定 MISS','#ff6b6b']}[tier];
+  const jt={perfect:[T('pkLockTier',{tier:'PERFECT'}),'#ffd23f'],good:[T('pkLockTier',{tier:'GOOD'}),'#5ff2ff'],miss:[T('pkLockTier',{tier:'MISS'}),'#ff6b6b']}[tier];
   pop(jt[0],L.cx,L.base-48,{color:jt[1],size:20,life:.85,stroke:'#000'});
 
   if(pk.isAI){
@@ -433,7 +433,7 @@ function pkApplyDuelState(ds){
     d.oppChoice=rObj.picks[oppSlot];
     d.oppLocked=true;d.myLocked=true;
     if(rObj.autoTimeoutSlot>=0&&rObj.autoTimeoutSlot!==pk.mySlot){
-      pop('⏰ 对手超时 · 自动判 MISS!',L.cx,L.base-68,{color:'#ff8a00',size:18,life:1.1,stroke:'#000'});
+      pop(T('pkOppTimeoutPop'),L.cx,L.base-68,{color:'#ff8a00',size:18,life:1.1,stroke:'#000'});
     }
     if(d.phase!=='reveal')pkTriggerDuelReveal(rObj.outcome,rObj.scoresAfter);
   }else{
@@ -491,7 +491,7 @@ function pkFinishDuelReveal(){
   const winSlot=checkDuelWinner(d.scores[0],d.scores[1]);
   if(winSlot!==-1){
     const win=winSlot===pk.mySlot;
-    pkEnterEnd(win?'win':'lose',win?`抢5净胜2分！${myScore}:${oppScore} 拿下斗牛！`:`对手以 ${oppScore}:${myScore} 率先达标`,myScore,oppScore);
+    pkEnterEnd(win?'win':'lose',win?T('pkDuelWinReason',{my:myScore,opp:oppScore}):T('pkDuelLoseReason',{my:myScore,opp:oppScore}),myScore,oppScore);
     return;
   }
   d.round++;
@@ -533,10 +533,10 @@ function pkSpeedShoot(){
     triggerCutIn('fire','PERFECT!',0.95);
     player.cheerT=0.45;
   }else if(shotRes==='good'){
-    pop('进球 +1',L.lanes[facing],L.rimY-44,{color:'#5ff2ff',size:22,life:.75,stroke:'#000'});
+    pop(T('pkGoalPlus1'),L.lanes[facing],L.rimY-44,{color:'#5ff2ff',size:22,life:.75,stroke:'#000'});
     player.cheerT=0.35;
   }else{
-    pop(dirOK?'MISS':'方向偏了!',L.lanes[facing],L.rimY-40,{color:'#ff6b6b',size:21,life:.7,stroke:'#300'});
+    pop(dirOK?T('judgeMiss'):T('pkWrongDir'),L.lanes[facing],L.rimY-40,{color:'#ff6b6b',size:21,life:.7,stroke:'#300'});
     player.sadT=0.3;
   }
 
@@ -577,7 +577,7 @@ function pkApplySpeedState(ss){
   sp.oppPerfects=opp.perfects||0;
   sp.oppFinished=Boolean(opp.finished);
   if(sp.oppPerfects>prevPerf){
-    sp.oppToast='对手 PERFECT! 🔥';sp.oppToastT=1.5;SFX.oppAlert();
+    sp.oppToast=T('pkOppPerfToast');sp.oppToastT=1.5;SFX.oppAlert();
   }
 }
 
@@ -661,23 +661,23 @@ function updatePkBalls(dt){
           b.phase='phys';b.vx=(b.lane-1)*35+(Math.random()<0.5?-140:140);b.vy=-180;
           SFX.block();shake=11;
           burst(b.x,b.y+10,24,['#38e8ff','#fff','#7fdcff']);
-          bigPop('🚫 暴力大帽!!','#38e8ff');
+          bigPop(T('pkBigBlock'),'#38e8ff');
         }else if(b.kind==='rim50_in'||b.kind==='rim50_out'){
           b.phase='rim50';b.pt=0;SFX.rimSuspense();
-          bigPop('🔥 篮筐打转 · 进不进?!','#ffd23f');
+          bigPop(T('pkBigRim50'),'#ffd23f');
         }else if(b.kind==='swish'||b.kind==='open_perfect'||b.kind==='tough_shot'){
           b.phase='drop';netT=1;SFX.perfect();
           burst(b.x,b.y+10,22,['#ffd23f','#fff','#ff8a00']);
-          if(b.kind==='tough_shot')bigPop('🔥 强投顶进!!','#ffd23f');
-          else if(b.kind==='open_perfect')bigPop('✨ 空位 PERFECT!','#ffd23f');
+          if(b.kind==='tough_shot')bigPop(T('pkBigTough'),'#ffd23f');
+          else if(b.kind==='open_perfect')bigPop(T('pkBigOpenPerf'),'#ffd23f');
         }else if(b.kind==='rimIn'||b.kind==='open_good'||b.kind==='bank_in'){
           b.phase='rim';SFX.rim();
-          if(b.kind==='bank_in')bigPop('✨ 擦板打进!','#5ff2ff');
-          else if(b.kind==='open_good')bigPop('👌 空位命中!','#5ff2ff');
+          if(b.kind==='bank_in')bigPop(T('pkBigBank'),'#5ff2ff');
+          else if(b.kind==='open_good')bigPop(T('pkBigOpenGood'),'#5ff2ff');
         }else{
           b.phase='phys';b.vx=(b.side||1)*145;b.vy=-210;SFX.miss();
-          if(b.kind==='double_miss')bigPop('双 MISS · 投丢!','#ff6b6b');
-          else if(b.kind==='self_miss')bigPop('空位打铁!','#ff6b6b');
+          if(b.kind==='double_miss')bigPop(T('pkBigDblMiss'),'#ff6b6b');
+          else if(b.kind==='self_miss')bigPop(T('pkBigBrick'),'#ff6b6b');
         }
       }
     }else if(b.phase==='rim50'){
@@ -691,10 +691,10 @@ function updatePkBalls(dt){
         if(b.kind==='rim50_in'){
           b.phase='drop';b.pt=0;netT=1;SFX.swish();
           burst(b.x1,b.y1+10,24,['#ffd23f','#7dff6b','#fff']);
-          bigPop('🎉 颠进啦！得分 +1','#7dff6b');
+          bigPop(T('pkBigBounceIn'),'#7dff6b');
         }else{
           b.phase='phys';b.vx=(Math.random()<0.5?-130:130);b.vy=-160;SFX.miss();
-          bigPop('💔 颠出来了！防下！','#ff6b6b');
+          bigPop(T('pkBigBounceOut'),'#ff6b6b');
         }
       }
     }else if(b.phase==='drop'){
@@ -759,7 +759,7 @@ function updatePk(dt){
         sp.lastCount=ci;SFX.count();
         pop(String(3-ci),L.cx,(L.base+L.playerY)/2-30,{size:72,life:.52,vy:0,color:'#fff',stroke:'#1a0a00'});
       }
-      if(sp.t>=2.05){sp.phase='play';sp.t=0;SFX.go();bigPop('极速 15秒 开投!','#7dff6b');}
+      if(sp.t>=2.05){sp.phase='play';sp.t=0;SFX.go();bigPop(T('pkSpeedGo'),'#7dff6b');}
     }else if(sp.phase==='play'||sp.phase==='wait'){
       if(sp.phase==='play'){
         sp.elapsed=Math.min(SPEED_DURATION,sp.elapsed+dt);
@@ -784,7 +784,7 @@ function updatePk(dt){
               sp.oppShots.push(item.tier);
               if(item.tier==='perfect'){
                 sp.oppGoals++;sp.oppPerfects++;
-                sp.oppToast='对手 PERFECT! 🔥';sp.oppToastT=1.4;SFX.oppAlert();
+                sp.oppToast=T('pkOppPerfToast');sp.oppToastT=1.4;SFX.oppAlert();
               }else if(item.tier==='good'){
                 sp.oppGoals++;
               }
@@ -809,7 +809,7 @@ function updatePk(dt){
             if(!item.done&&sp.elapsed>=item.at){
               item.done=true;
               sp.oppShots.push(item.tier);
-              if(item.tier==='perfect'){sp.oppGoals++;sp.oppPerfects++;sp.oppToast='对手 PERFECT! 🔥';sp.oppToastT=1.2;}
+              if(item.tier==='perfect'){sp.oppGoals++;sp.oppPerfects++;sp.oppToast=T('pkOppPerfToast');sp.oppToastT=1.2;}
               else if(item.tier==='good'){sp.oppGoals++;}
               if(sp.oppShots.length>=SPEED_MAX_SHOTS)sp.oppFinished=true;
             }

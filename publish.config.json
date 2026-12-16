@@ -1,0 +1,83 @@
+{
+  "id": "daodan-streetball",
+  "slug": "street-hoop",
+  "version": "0.3.1",
+  "sourceDir": "prototype",
+  "outDir": "dist",
+  "metadata": {
+    "title": "Street Hoop: Prankster Basketball",
+    "shortTitle": "Street Hoop",
+    "subtitle": "Fast-paced anime arcade basketball & piano rhythm shootout!",
+    "shortDescription": "Time your shots, outsmart the mischievous raccoon moving the hoop, battle in 1v1 duels, and dribble to the beat in Piano Rhythm mode!",
+    "description": "Street Hoop is a fast-paced, manga-style arcade basketball game playable instantly in your browser on desktop, tablet, and mobile.\n\n### 4 Action-Packed Game Modes\n- **Rookie Mode (60s One-Tap)**: Tap to shoot when the power meter hits the gold PERFECT zone. Chain 2 Perfect shots to ignite ON FIRE x2 mode!\n- **Challenge Mode (60s Dual-Control)**: Switch lanes (Left / Mid / Right) while timing your shots as a mischievous red-cap raccoon pushes the hoop around the court.\n- **1v1 Street Duel & 15s Speed Shootout**: Outplay the AI (or challenge friends online) in tense offense/defense mind games and high-speed 10-ball shootouts.\n- **Piano Rhythm Mode**: Hit falling musical notes on the left to crossover-dribble past the defender cat, then slam home a fiery buzzer-beater!\n\n### Controls\n- **A / W / D or Arrow Keys**: Switch Left / Center / Right lane\n- **Space / J / K / Enter**: Shoot / Block\n- **Esc / P**: Pause & Settings\n- **Mouse / Touch**: Full on-screen tap controls supported",
+    "tags": [
+      "basketball",
+      "arcade",
+      "sports",
+      "rhythm",
+      "anime",
+      "casual",
+      "html5",
+      "singleplayer",
+      "2d"
+    ],
+    "genre": "Sports / Arcade",
+    "developer": {
+      "type": "individual",
+      "name": "Street Hoop Studio",
+      "supportEmail": "cnwx.pangcheng@gmail.com",
+      "websiteUrl": "https://daodan-streetball-2026.netlify.app",
+      "privacyPolicyUrl": "https://daodan-streetball-2026.netlify.app/privacy-policy.html"
+    }
+  },
+  "platforms": {
+    "itch": {
+      "enabled": true,
+      "defaultLang": "en",
+      "offlineOnly": false,
+      "maxZipMB": 50,
+      "itchUser": "cnwxpangcheng",
+      "itchGame": "street-hoop",
+      "channel": "html5"
+    },
+    "crazygames": {
+      "enabled": true,
+      "defaultLang": "en",
+      "offlineOnly": true,
+      "maxZipMB": 50,
+      "injectSdkUrl": "https://sdk.crazygames.com/crazygames-sdk-v3.js"
+    },
+    "gamedistribution": {
+      "enabled": true,
+      "defaultLang": "en",
+      "offlineOnly": true,
+      "maxZipMB": 50,
+      "gameId": "REPLACE_WITH_GD_GAME_ID"
+    },
+    "poki": {
+      "enabled": true,
+      "defaultLang": "en",
+      "offlineOnly": true,
+      "maxZipMB": 30,
+      "injectSdkUrl": "https://game-cdn.poki.com/scripts/v2/poki-sdk.js"
+    },
+    "web": {
+      "enabled": true,
+      "defaultLang": "en",
+      "offlineOnly": false,
+      "maxZipMB": 50
+    },
+    "web-en": {
+      "enabled": true,
+      "defaultLang": "en",
+      "offlineOnly": false,
+      "maxZipMB": 50
+    },
+    "web-cn": {
+      "enabled": true,
+      "defaultLang": "zh",
+      "offlineOnly": false,
+      "maxZipMB": 50
+    }
+  }
+}

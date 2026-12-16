@@ -9,7 +9,7 @@
 const RHYTHM_DIFFICULTIES={
   easy:{
     key:'easy',
-    label:'萌新入门',
+    labelKey:'rhyDiffEasy',
     starsText:'★☆☆',
     perfectMs:160,
     goodMs:260,
@@ -18,7 +18,7 @@ const RHYTHM_DIFFICULTIES={
   },
   normal:{
     key:'normal',
-    label:'节奏进阶',
+    labelKey:'rhyDiffNormal',
     starsText:'★★☆',
     perfectMs:120,
     goodMs:200,
@@ -27,7 +27,7 @@ const RHYTHM_DIFFICULTIES={
   },
   hard:{
     key:'hard',
-    label:'街球挑战',
+    labelKey:'rhyDiffHard',
     starsText:'★★★',
     perfectMs:85,
     goodMs:150,
@@ -40,11 +40,11 @@ const RHYTHM_DIFFICULTIES={
 const RHYTHM_BEATMAPS={
   twinkle_easy:{
     id:'twinkle_easy',
-    title:'小星星变奏曲',
-    composer:'莫扎特',
+    titleKey:'songTwinkleTitle',
+    composerKey:'songTwinkleComp',
+    descKey:'songTwinkleDesc',
     difficulty:'easy',
     bpm:88,
-    desc:'4拍基础突破 · 易上手',
     starsThreshold:[7000,13000,18000],
     notes:[
       {beat:4.0,lane:0,type:'dribble',pitch:60},{beat:5.0,lane:0,type:'dribble',pitch:60},
@@ -72,11 +72,11 @@ const RHYTHM_BEATMAPS={
 
   turkish_normal:{
     id:'turkish_normal',
-    title:'土耳其进行曲',
-    composer:'莫扎特',
+    titleKey:'songTurkishTitle',
+    composerKey:'songTurkishComp',
+    descKey:'songTurkishDesc',
     difficulty:'normal',
     bpm:112,
-    desc:'切分音变向 · 节奏紧密',
     starsThreshold:[9000,16000,22000],
     notes:[
       {beat:4.0,lane:0,type:'dribble',pitch:71},{beat:4.5,lane:1,type:'dribble',pitch:69},
@@ -107,11 +107,11 @@ const RHYTHM_BEATMAPS={
 
   carmen_hard:{
     id:'carmen_hard',
-    title:'斗牛士之歌',
-    composer:'比才',
+    titleKey:'songCarmenTitle',
+    composerKey:'songCarmenComp',
+    descKey:'songCarmenDesc',
     difficulty:'hard',
     bpm:128,
-    desc:'快速交叉运球 · 对抗强悍',
     starsThreshold:[11000,19000,25500],
     notes:[
       {beat:4.0,lane:0,type:'dribble',pitch:67},{beat:4.5,lane:2,type:'dribble',pitch:69},
@@ -387,7 +387,7 @@ function rhythmHandleLane(lane){
     rhythm.catLane=(lane+2)%3;
     if(SFX&&SFX.rhythmHit)SFX.rhythmHit('PERFECT',rhythm.combo,lane);
     rhythmSpawnHitFX(lane,'PERFECT',false);
-    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'PERFECT','PERFECT! 变向!','#ffd23f');
+    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'PERFECT',T('rhyPerfCross'),'#ffd23f');
   }else if(absMs<=diffCfg.goodMs){
     n.hit=true;n.tier='GOOD';
     rhythm.combo++;rhythm.maxCombo=Math.max(rhythm.maxCombo,rhythm.combo);
@@ -396,13 +396,13 @@ function rhythmHandleLane(lane){
     rhythm.catLane=lane;
     if(SFX&&SFX.rhythmHit)SFX.rhythmHit('GOOD',rhythm.combo,lane);
     rhythmSpawnHitFX(lane,'GOOD',false);
-    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD','GOOD! 运球','#4ade80');
+    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD',T('rhyGoodDrib'),'#4ade80');
   }else{
     n.missed=true;n.tier='MISS';
     rhythm.missCount++;
     rhythm.phraseClean=false;rhythm.combo=0;rhythm.fire=false;
     if(SFX&&SFX.coolBlocked)SFX.coolBlocked();
-    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'MISS','节奏偏了!','#94a3b8');
+    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'MISS',T('rhyOffBeat'),'#94a3b8');
   }
 }
 
@@ -450,8 +450,8 @@ function rhythmHandleShoot(){
       if(SFX&&SFX.catDizzy)SFX.catDizzy();
       if(SFX&&SFX.swish)SFX.swish();
       shake=8;
-      rhythmTriggerCutIn('cat','cat','PERFECT! 晃倒!',1.2);
-      rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'PERFECT',`SWISH! 晃倒 +${pts}`,'#ffd23f');
+      rhythmTriggerCutIn('cat','cat',T('rhyCutAnkle'),1.2);
+      rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'PERFECT',T('rhyPopAnkle',{pts}),'#ffd23f');
       vib(20);
     }else if(rhythm.phraseClean){
       rhythm.combo++;rhythm.maxCombo=Math.max(rhythm.maxCombo,rhythm.combo);
@@ -462,8 +462,8 @@ function rhythmHandleShoot(){
       rhythmSpawnBall(true,rhythm.fire,false);
       rhythmSpawnHitFX(1,'GOOD',true);
       if(SFX&&SFX.swish)SFX.swish();
-      rhythmTriggerCutIn('player','happy','好球突破!',0.95);
-      rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD',`突破得分 +${pts}`,'#4ade80');
+      rhythmTriggerCutIn('player','happy',T('rhyCutDrive'),0.95);
+      rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD',T('rhyPopDrive',{pts}),'#4ade80');
       vib(12);
     }else{
       rhythm.combo=0;rhythm.fire=false;rhythm.cleanPhrasesStreak=0;
@@ -473,7 +473,7 @@ function rhythmHandleShoot(){
       rhythmSpawnBall(true,false,false);
       rhythmSpawnHitFX(1,'GOOD',true);
       if(SFX&&SFX.rhythmHit)SFX.rhythmHit('GOOD',1,1);
-      rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD',`强投擦板 +${pts}`,'#38bdf8');
+      rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD',T('rhyPopBank',{pts}),'#38bdf8');
     }
   }else{
     n.missed=true;n.tier='MISS';
@@ -482,8 +482,8 @@ function rhythmHandleShoot(){
     rhythm.catState='block';rhythm.catTimer=0.95;rhythm.catJumpT=0;
     rhythmSpawnBall(false,false,true);
     if(SFX&&SFX.block)SFX.block();
-    rhythmTriggerCutIn('cat','cat','阿狸封盖!',1.0);
-    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'MISS','阿狸封盖拦截!','#f87171');
+    rhythmTriggerCutIn('cat','cat',T('rhyCutBlock'),1.0);
+    rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'MISS',T('rhyPopBlock'),'#f87171');
   }
   rhythm.phraseClean=true;
 }
@@ -541,7 +541,7 @@ function updateRhythm(dt){
         rhythm.catState='block';rhythm.catTimer=0.8;rhythm.catJumpT=0;
         rhythm.phraseClean=true;
         if(SFX&&SFX.miss)SFX.miss();
-        rhythmShowFeedback(diffCfg.goodMs,diffCfg.goodMs,'MISS','错过出手时机!','#f87171');
+        rhythmShowFeedback(diffCfg.goodMs,diffCfg.goodMs,'MISS',T('rhyPopMissShot'),'#f87171');
       }
     }
   }
@@ -614,7 +614,7 @@ function drawRhythmCat(x,y){
   if(!drawSprite(SPRITES[imgKey],x+jx,y+jy,viewMode==='ipad'?118:104,false)){
     ctx.fillStyle='#f97316';circle(x+jx,y-46+jy,22);ctx.fill();
   }
-  if(stCat==='dizzy')bubble(x,y-h-8,'晕头转向啦~','#f59e0b');
+  if(stCat==='dizzy')bubble(x,y-h-8,T('rhyCatDizzy'),'#f59e0b');
 }
 
 function drawRhythm(){
@@ -631,9 +631,9 @@ function drawRhythm(){
   ctx.fillStyle='#00d9ff';ctx.fillRect(m.x+m.w*0.2,m.y,m.w*0.6,m.h);
   ctx.fillStyle=rhythm.fire?'#ff9d1c':'#ffcf24';ctx.fillRect(m.x+m.w*0.37,m.y,m.w*0.26,m.h);
   ctx.restore();
-  txt('早 ◄',m.x+24,m.y+m.h/2+0.5,10,'#cde6ff',{stroke:INK,sw:2.5});
+  txt(T('meterEarly'),m.x+24,m.y+m.h/2+0.5,I18N.isEn()?8.5:10,'#cde6ff',{stroke:INK,sw:2.5});
   txt('PERFECT',L.cx,m.y+m.h/2+0.5,11,'#fff',{stroke:'#8a3600',sw:3});
-  txt('► 晚',m.x+m.w-24,m.y+m.h/2+0.5,10,'#cde6ff',{stroke:INK,sw:2.5});
+  txt(T('meterLate'),m.x+m.w-24,m.y+m.h/2+0.5,I18N.isEn()?8.5:10,'#cde6ff',{stroke:INK,sw:2.5});
   if(rhythm.meterTimer>0){
     const cursorX=m.x+m.w*0.5+rhythm.meterCursor*(m.w*0.42);
     const cc=rhythm.meterTier==='PERFECT'?'#ffd23f':(rhythm.meterTier==='GOOD'?'#5ff2ff':'#ff6b6b');
@@ -749,7 +749,7 @@ function drawRhythm(){
   ctx.fillStyle=(readyShoot||rhythm.shootFlash>0)?'#ffd23f':'#ffffff';
   rr(kbX-2,judgeY-3,kbW+4,6,3);ctx.fill();
   ctx.shadowBlur=0;
-  const laneLabels=['左 ◀','中 ▲','右 ▶'];
+  const laneLabels=[T('laneBadgeL'),T('laneBadgeM'),T('laneBadgeR')];
   for(let lane=0;lane<3;lane++){
     const lx=L.cx+(-2/3+(lane*2)/3)*botHalfW;
     const ly=judgeY-16;
@@ -784,7 +784,7 @@ function drawRhythm(){
       if(p>0.42){
         rr(nx-20,ny+radius+2,40,15,7);ctx.fillStyle='#ea580c';ctx.fill();
         ctx.lineWidth=1.5;ctx.strokeStyle='#ffd23f';ctx.stroke();
-        txt('投篮!',nx,ny+radius+9.5,9.5,'#fff',{stroke:INK,sw:2});
+        txt(T('btnShootBang'),nx,ny+radius+9.5,8.8,'#fff',{stroke:INK,sw:2});
       }
       ctx.restore();
     }else{
@@ -819,12 +819,12 @@ function drawRhythm(){
     const songPillW=210;
     rr(L.cx-songPillW/2,t+8,songPillW,26,13);ctx.fillStyle='rgba(20,27,64,.88)';ctx.fill();
     ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
-    txt(`${rhythm.song.title} · ${rhythm.song.bpm} BPM`,L.cx,t+21,11.5,'#fff',{stroke:INK,sw:2.5});
+    txt(`${T(rhythm.song.titleKey)} · ${rhythm.song.bpm} BPM`,L.cx,t+21,11,'#fff',{stroke:INK,sw:2.5});
   }else{
     const songPillW=Math.min(208,LW-178);
     rr(12,t+54,songPillW,24,12);ctx.fillStyle='rgba(20,27,64,.88)';ctx.fill();
     ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
-    txt(`${rhythm.song.title} · ${rhythm.song.bpm}`,12+songPillW/2,t+66,10.5,'#fff',{stroke:INK,sw:2.5});
+    txt(`${T(rhythm.song.titleKey)} · ${rhythm.song.bpm}`,12+songPillW/2,t+66,10,'#fff',{stroke:INK,sw:2.5});
   }
 
   skewPanel(LW-136,t,124,44,-10);
@@ -835,8 +835,8 @@ function drawRhythm(){
     ctx.save();ctx.translate(LW-74,t+22);ctx.scale(cSc,cSc);
     txt('COMBO ×'+rhythm.combo,0,0,15,'#ffd23f',{stroke:INK,sw:3.5});
     ctx.restore();
-  }else txt(diffCfg.label+' '+diffCfg.starsText,LW-74,t+22,12,'#fff',{stroke:INK,sw:3});
-  if(rhythm.fire)txt('🔥 着火 ×2',16,viewMode==='ipad'?t+62:t+92,13.5,'#ff8a00',{align:'left',stroke:INK,sw:3.5});
+  }else txt(T(diffCfg.labelKey)+' '+diffCfg.starsText,LW-74,t+22,12,'#fff',{stroke:INK,sw:3});
+  if(rhythm.fire)txt(T('fireX2'),16,viewMode==='ipad'?t+62:t+92,13.5,'#ff8a00',{align:'left',stroke:INK,sw:3.5});
 
   drawViewToggle();
 
@@ -866,13 +866,13 @@ function drawRhythm(){
     kg.addColorStop(0,flash?'#fff':keyColors[i][0]);kg.addColorStop(1,flash?'#ffe484':keyColors[i][1]);
     ctx.fillStyle=kg;ctx.fill();ctx.lineWidth=cue?3.5:2.8;ctx.strokeStyle=cue?'#ffd23f':'#fff';ctx.stroke();
     txt(['◀','▲','▶'][i],k.x+k.w/2,k.y+oy+k.h*.36,22,flash?INK:'#fff',{stroke:flash?null:INK,sw:3.5});
-    txt(['左','中','右'][i],k.x+k.w/2,k.y+oy+k.h*.74,16,flash?INK:'#fff',{stroke:flash?null:INK,sw:3.5});
+    txt([T('laneL'),T('laneM'),T('laneR')][i],k.x+k.w/2,k.y+oy+k.h*.74,16,flash?INK:'#fff',{stroke:flash?null:INK,sw:3.5});
   });
 
   const s=L.shoot;
   if(viewMode==='ipad'){
-    txt('左手: 节奏变向突破',(k0.x+k2.x+k2.w)/2,k0.y-17,11.5,'#e2f1ff',{stroke:INK,sw:3});
-    txt('右手: 重音踩点投篮',s.x,s.y-s.r-17,11.5,'#ffe484',{stroke:INK,sw:3});
+    txt(T('rhythmLeftHint'),(k0.x+k2.x+k2.w)/2,k0.y-17,11.5,'#e2f1ff',{stroke:INK,sw:3});
+    txt(T('rhythmRightHint'),s.x,s.y-s.r-17,11.5,'#ffe484',{stroke:INK,sw:3});
   }
   if(readyShoot){
     circle(s.x,s.y,s.r+14+Math.sin(time*22)*2.5);ctx.fillStyle='rgba(255,210,63,0.48)';ctx.fill();
@@ -881,7 +881,7 @@ function drawRhythm(){
   circle(s.x,s.y,s.r+7);ctx.fillStyle=(rhythm.shootFlash>0||readyShoot)?'#ff9f1c':'#2a3352';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
   drawBall(s.x,s.y,s.r,.15,rhythm.fire||readyShoot);
   circle(s.x,s.y,s.r+4);ctx.lineWidth=readyShoot?4.5:3.5;ctx.strokeStyle=rhythm.shootFlash>0?'#fff':'#ffd23f';ctx.stroke();
-  txt('投篮',s.x,s.y,19,'#fff',{stroke:INK,sw:5});
+  txt(T('btnShoot'),s.x,s.y,I18N.isEn()?16:19,'#fff',{stroke:INK,sw:5});
 
   // 8. 飘字判定反馈
   for(let p=0;p<rhythm.popups.length;p++){
@@ -897,19 +897,19 @@ function drawRhythmLobby(){
   ctx.fillStyle='rgba(10,12,38,.58)';ctx.fillRect(0,0,LW,LH);
   const topY=L.safeT+14;
   drawViewToggle(topY);
-  button(14,topY,78,30,'← 返回','','#3b4899',()=>startTransition('回到街头',()=>{scene='menu';time=0;}),{size:13,r:10,dark:'#252f6b'});
+  button(14,topY,78,30,T('btnBack'),'','#3b4899',()=>startTransition(T('transMenu'),()=>{scene='menu';time=0;}),{size:13,r:10,dark:'#252f6b'});
 
   const compact=(LH<660);
   const cy0=topY+(compact?36:54);
-  txt('钢琴节奏 · 突破投篮',L.cx,cy0,compact?25:28,'#ffd23f',{stroke:INK,sw:7});
-  txt('动感街球曲库 BGM · 左手变向右手绝杀踩点特效',L.cx,cy0+24,11.5,'#7fdcff',{stroke:INK,sw:3});
+  txt(T('rhyLobbyTitle'),L.cx,cy0,compact?24:27,'#ffd23f',{stroke:INK,sw:7});
+  txt(T('rhyLobbySub'),L.cx,cy0+24,11.5,'#7fdcff',{stroke:INK,sw:3});
 
   // 阿狸小猫守关展示（留足与副标题间距）
   const stageY=cy0+(compact?118:142);
   drawSprite(pSprite('cheer')||pSprite('hold'),L.cx-72,stageY,compact?82:92,false);
   drawSprite(SPRITES.cat_defend,L.cx+72,stageY,compact?82:90,false);
   txt('VS',L.cx,stageY-42,28,'#ff6b2b',{stroke:'#ffd23f',sw:5});
-  txt('守关阿狸小猫 · 全服第4名 18500分',L.cx,stageY+14,11.5,'#ffd23f',{stroke:INK,sw:3});
+  txt(T('rhyBossSub'),L.cx,stageY+14,11.5,'#ffd23f',{stroke:INK,sw:3});
 
   // 三首曲目选曲卡片
   const cw=Math.min(350,LW-26),cx0=L.cx-cw/2;
@@ -923,11 +923,11 @@ function drawRhythmLobby(){
     ctx.fillStyle=on?'#243d7a':'#182048';ctx.fill();
     ctx.lineWidth=on?3:2;ctx.strokeStyle=on?'#ffd23f':'#5b6da3';ctx.stroke();
 
-    txt(`${dCfg.starsText}  ${song.title}`,cx0+14,y+cardH*0.34,14.5,on?'#ffd23f':'#fff',{align:'left',stroke:INK,sw:3});
-    txt(`${song.composer} · ${song.bpm} BPM · ${song.desc}`,cx0+14,y+cardH*0.72,10.5,'#9ed8ff',{align:'left'});
+    txt(`${dCfg.starsText}  ${T(song.titleKey)}`,cx0+14,y+cardH*0.34,14,on?'#ffd23f':'#fff',{align:'left',stroke:INK,sw:3});
+    txt(`${T(song.composerKey)} · ${song.bpm} BPM · ${T(song.descKey)}`,cx0+14,y+cardH*0.72,10.5,'#9ed8ff',{align:'left'});
 
-    const starStr=best.stars>0?('★'.repeat(best.stars)+'☆'.repeat(3-best.stars)):'未通关';
-    txt(best.score>0?`${best.score}分`:'新曲',cx0+cw-14,y+cardH*0.34,13.5,best.score>0?'#7dff6b':'#ffd23f',{align:'right',stroke:INK,sw:2.5});
+    const starStr=best.stars>0?('★'.repeat(best.stars)+'☆'.repeat(3-best.stars)):T('rhyNotCleared');
+    txt(best.score>0?T('scoreUnit',{score:best.score}):T('rhyNewSong'),cx0+cw-14,y+cardH*0.34,13,best.score>0?'#7dff6b':'#ffd23f',{align:'right',stroke:INK,sw:2.5});
     txt(starStr,cx0+cw-14,y+cardH*0.72,11,'#ffd23f',{align:'right'});
 
     uiBtns.push({x:cx0,y,w:cw,h:cardH,act:()=>{
@@ -939,5 +939,5 @@ function drawRhythmLobby(){
   const botPad=viewMode==='ipad'?20:Math.max(76,56+L.safeB);
   const btnY=LH-botPad-52;
   const selSong=RHYTHM_BEATMAPS[rhythm.selectedSongId]||RHYTHM_BEATMAPS.twinkle_easy;
-  button(cx0,btnY,cw,50,`🎹 开始演奏《${selSong.title}》`,'',' #ff6b2b'.trim(),()=>startTransition('节奏开拍!',()=>startRhythmGame(selSong.id)),{size:16.5,r:14,dark:'#c93c0e',border:'#ffd23f'});
+  button(cx0,btnY,cw,50,T('rhyPlayBtn',{title:T(selSong.titleKey)}),'','#ff6b2b',()=>startTransition(T('rhyTransGo'),()=>startRhythmGame(selSong.id)),{size:15.5,r:14,dark:'#c93c0e',border:'#ffd23f'});
 }
