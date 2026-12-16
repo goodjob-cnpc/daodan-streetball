@@ -211,6 +211,7 @@ function openPkLobby(preferredMode){
 }
 
 async function pkApi(method,body,query=''){
+  if(typeof GamePlatform!=='undefined'&&GamePlatform.isOfflineOnly())throw new Error('offline_platform');
   if(typeof fetch!=='function')throw new Error('no_fetch');
   const url=method==='GET'?`${ROOM_API_URL}${query}`:ROOM_API_URL;
   const opts=method==='GET'
@@ -663,7 +664,7 @@ function updatePkBalls(dt){
           bigPop('🚫 暴力大帽!!','#38e8ff');
         }else if(b.kind==='rim50_in'||b.kind==='rim50_out'){
           b.phase='rim50';b.pt=0;SFX.rimSuspense();
-          bigPop('50/50 颠筐悬念!!','#ffd23f');
+          bigPop('🔥 篮筐打转 · 进不进?!','#ffd23f');
         }else if(b.kind==='swish'||b.kind==='open_perfect'||b.kind==='tough_shot'){
           b.phase='drop';netT=1;SFX.perfect();
           burst(b.x,b.y+10,22,['#ffd23f','#fff','#ff8a00']);

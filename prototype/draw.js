@@ -41,11 +41,17 @@ function drawSprite(img,cx,bottomY,targetH,flipX=false,alpha=1){
   return true;
 }
 
+function drawFloorShadow(x,y,rx,ry,jy=0){
+  const sc=clamp(1+jy/140,0.55,1);
+  ctx.fillStyle=`rgba(0,0,0,${(0.36*sc).toFixed(2)})`;
+  ell(x,y-3,rx*sc,ry*sc);ctx.fill();
+}
+
 function drawBall(x,y,r,rot,fire=false){
   if(fire&&SPRITES.prop_fireball&&SPRITES.prop_fireball._ready&&r>=10){
-    const sz=r*3.6;
+    const img=SPRITES.prop_fireball,fw=r*3.5,fh=fw*(img.height/img.width);
     ctx.save();ctx.translate(x,y);ctx.rotate(-0.15);
-    ctx.drawImage(SPRITES.prop_fireball,-sz*.56,-sz*.44,sz,sz*(240/203));
+    ctx.drawImage(img,-fw*0.618,-fh*0.473,fw,fh);
     ctx.restore();
     return;
   }
@@ -145,10 +151,16 @@ function drawCourt(){
   const bg=SPRITES.court_bg;
   if(bg&&bg._ready&&L.bg){
     ctx.fillStyle='#5c3168';ctx.fillRect(0,0,LW,Math.max(0,L.bg.y+2));
-    const fg=ctx.createLinearGradient(0,L.bg.y+L.bg.h-20,0,LH);
-    fg.addColorStop(0,'#3d4352');fg.addColorStop(1,'#2c303c');
-    ctx.fillStyle=fg;ctx.fillRect(0,L.bg.y+L.bg.h-2,LW,LH-(L.bg.y+L.bg.h)+4);
+    const bgBot=L.bg.y+L.bg.h;
+    const fg=ctx.createLinearGradient(0,bgBot-10,0,LH);
+    fg.addColorStop(0,'#494d5b');fg.addColorStop(1,'#292d3a');
+    ctx.fillStyle=fg;ctx.fillRect(0,bgBot-2,LW,LH-bgBot+4);
     ctx.drawImage(bg,L.bg.x,L.bg.y,L.bg.w,L.bg.h);
+    if(bgBot<LH){
+      const blend=ctx.createLinearGradient(0,bgBot-44,0,bgBot+4);
+      blend.addColorStop(0,'rgba(73,77,91,0)');blend.addColorStop(1,'#494d5b');
+      ctx.fillStyle=blend;ctx.fillRect(0,bgBot-44,LW,48);
+    }
   }else{
     const wy=L.wallY;
     let g=ctx.createLinearGradient(0,0,0,wy);
@@ -181,11 +193,15 @@ function drawRhythmCourt(){
       const topY=L.wallY-topH;
       if(topY>0){ctx.fillStyle=sg;ctx.fillRect(0,0,LW,topY+4);}
       ctx.drawImage(bg,0,0,iw,ih*wallSplit,topX,topY,topW,topH+1);
-      const floorH=156,floorBot=L.wallY+floorH;
+      const floorBot=Math.min(LH-118,Math.max(L.wallY+235,L.keys[0].y-46));
+      const floorH=floorBot-L.wallY;
       const fg=ctx.createLinearGradient(0,floorBot-16,0,LH);
       fg.addColorStop(0,'#464b5b');fg.addColorStop(1,'#262a36');
       ctx.fillStyle=fg;ctx.fillRect(0,floorBot-12,LW,LH-floorBot+14);
-      ctx.drawImage(bg,0,ih*wallSplit,iw,ih*0.28,-14,L.wallY-1,LW+28,floorH);
+      ctx.drawImage(bg,0,ih*wallSplit,iw,ih*0.29,-14,L.wallY-1,LW+28,floorH+2);
+      const fb=ctx.createLinearGradient(0,floorBot-36,0,floorBot+4);
+      fb.addColorStop(0,'rgba(70,75,91,0)');fb.addColorStop(1,'#424756');
+      ctx.fillStyle=fb;ctx.fillRect(0,floorBot-36,LW,40);
     }
   }else{
     drawCourt();
@@ -212,11 +228,11 @@ function drawLaneMarkers(){
 }
 
 function drawHoopBack(x){
-  ctx.fillStyle='rgba(0,0,0,.32)';ell(x,L.base+6,38,8);ctx.fill();
+  drawFloorShadow(x,L.base+8,42,9);
   const img=SPRITES.prop_hoop;
   if(img&&img._ready){
     const dh=L.hoopH,dw=dh*(img.width/img.height);
-    const dx=x-dw*(133/257);
+    const dx=x-dw*0.497;
     ctx.drawImage(img,dx,L.hoopTop,dw,dh);
     return;
   }
@@ -240,14 +256,14 @@ function drawHoopFront(x){
 function drawRaccoon(x,y,mood,t,run,look){
   const bounce=run?-Math.abs(Math.sin(t*18))*6:Math.sin(t*3)*1.5;
   const jitter=mood==='angry'?Math.sin(t*55)*2:0;
-  ctx.fillStyle='rgba(0,0,0,.28)';ell(x,y+2,24,6);ctx.fill();
+  drawFloorShadow(x,y,26,6.5,bounce);
   let key='raccoon_idle';
   if(mood==='angry')key='raccoon_angry';
   else if(mood==='laugh')key='raccoon_laugh';
   else if(run||mood==='sneaky')key='raccoon_push';
   const img=SPRITES[key];
   const flip=(key==='raccoon_push'&&look<0);
-  if(drawSprite(img,x+jitter,y+4+bounce,106,flip))return;
+  if(drawSprite(img,x+jitter,y+bounce,106,flip))return;
   ctx.fillStyle='#959ba8';circle(x+jitter,y-40+bounce,20);ctx.fill();
 }
 
@@ -276,7 +292,7 @@ function drawPlayerBack(x,y,face,pose){
   else if(pose==='shoot')jy=-Math.sin((1-player.shotT/.38)*Math.PI)*18;
   else if(pose==='walk')jy=-Math.abs(Math.sin(time*12))*5;
   ctx.save();ctx.translate(x,y);
-  ctx.fillStyle='rgba(0,0,0,.32)';ell(0,2,32,8);ctx.fill();
+  drawFloorShadow(0,0,32,8,jy);
   if(st.fire&&scene!=='menu'){
     const g=ctx.createRadialGradient(0,-76,10,0,-76,105);
     g.addColorStop(0,`rgba(255,140,0,${.52+.18*Math.sin(time*22)})`);g.addColorStop(1,'rgba(255,80,0,0)');
@@ -301,7 +317,7 @@ function drawPlayerFront(x,y,sc,mood='happy',o={}){
   const h=156*sc;
   const jy=mood==='cheer'?-Math.abs(Math.sin(time*7))*16:0;
   const jx=mood==='cry'?Math.sin(time*28)*2:0;
-  ctx.fillStyle='rgba(0,0,0,.28)';ell(x,y+2,30*sc,8*sc);ctx.fill();
+  drawFloorShadow(x,y,30*sc,7.5*sc,jy);
   const img=mood==='cry'?pSprite('cry'):pSprite('cheer');
   if(drawSprite(img,x+jx,y+jy,mood==='cry'?h*0.86:h,false)){
     if(o.crown){
@@ -552,22 +568,26 @@ function drawLeaderboardModal(){
     txt(r.score+' 分',x+w-28,ry+16.5,13.5,isMe?'#ffd23f':'#7fdcff',{align:'right'});
   });
   const half=(w-48)/2;
-  button(x+18,y+h-88,half,42,'🔄 刷新榜单','','#2f6fb5',()=>{fetchGlobalLeaderboard(lbTab);},{size:14,r:12,dark:'#1f4a7a'});
-  button(x+30+half,y+h-88,half,42,'关闭','','#3b4899',()=>{showLB=false;},{size:15,r:12,dark:'#252f6b'});
-  txt(`当前昵称：${getDisplayName()}（可在 ⚙️ 设置中修改）`,L.cx,y+h-22,11.5,'rgba(255,255,255,.72)',{weight:'normal'});
+  const _t=(k,v)=>typeof I18N!=='undefined'?I18N.t(k,v):k;
+  button(x+18,y+h-88,half,42,_t('lbRefresh'),'','#2f6fb5',()=>{fetchGlobalLeaderboard(lbTab);},{size:14,r:12,dark:'#1f4a7a'});
+  button(x+30+half,y+h-88,half,42,_t('lbClose'),'','#3b4899',()=>{showLB=false;},{size:15,r:12,dark:'#252f6b'});
+  txt(_t('lbFooter',{name:getDisplayName()}),L.cx,y+h-22,11.5,'rgba(255,255,255,.72)',{weight:'normal'});
 }
 
 function drawMenu(){
+  const _t=(k,v)=>typeof I18N!=='undefined'?I18N.t(k,v):k;
   ctx.fillStyle='rgba(10,12,38,.45)';ctx.fillRect(0,0,LW,LH);
   drawViewToggle(L.safeT+14);
   const compact=(LH<660);
   const oy=compact?10:Math.max(L.safeT+14,(LH-720)/2+L.safeT*.35);
   const bob=Math.sin(time*3)*4;
   ctx.save();ctx.translate(L.cx,oy+(compact?46:66)+bob);ctx.rotate(-.03);
-  txt('捣蛋街头篮球',0,0,compact?34:38,'#ffd23f',{stroke:INK,sw:9});
+  txt(_t('gameTitle'),0,0,compact?34:38,'#ffd23f',{stroke:INK,sw:9});
   ctx.restore();
-  txt(`欢迎 ${playerGender==='girl'?'👧':'👦'} ${getDisplayName()} · 左手方向 + 右手力度条`,L.cx,oy+(compact?84:110),13.5,'#7fdcff',{stroke:INK,sw:3.5});
+  txt(_t('welcomeSub',{icon:playerGender==='girl'?'👧':'👦',name:getDisplayName()}),L.cx,oy+(compact?84:110),13.5,'#7fdcff',{stroke:INK,sw:3.5});
   const charY=oy+(compact?212:248);
+  drawFloorShadow(L.cx-68,charY+12,48,8);
+  drawFloorShadow(L.cx+80,charY+12,38,9);
   drawPortraitBox('happy',L.cx-68,charY-44,compact?92:108,compact?92:108,-10);
   drawRaccoon(L.cx+80,charY+12,'smirk',time,false,-1);
 
@@ -576,16 +596,16 @@ function drawMenu(){
   const lbE=getLeaderboard('easy'),lbC=getLeaderboard('challenge'),lbR=getLeaderboard('rhythm');
   const topE=lbE[0]?lbE[0].score:0,topC=lbC[0]?lbC[0].score:0,topR=lbR[0]?lbR[0].score:0;
 
-  button(bx,btnY,cw,ch,'入门模式',`单指 · 第1名 ${topE}分`,'#28c77b',()=>startTransition('入门热身!',()=>startGame('easy')),{size:17,r:14,dark:'#188d55'});
-  button(bx+cw+10,btnY,cw,ch,'挑战模式',`搬筐 · 第1名 ${topC}分`,'#ff6b2b',()=>startTransition('街头决战!',()=>startGame('challenge')),{size:17,r:14,dark:'#c93c0e'});
-  button(bx,btnY+ch+rgap,cw,ch,'⚔️ 联机对战','斗牛 · 罚点 · AI陪练','#8a3ffc',()=>startTransition('街头联机!',()=>openPkLobby('duel')),{size:16.5,r:14,dark:'#5b21b6',border:'#ffd23f'});
-  button(bx+cw+10,btnY+ch+rgap,cw,ch,'🎹 钢琴节奏',`晃猫 · 第1名 ${topR}分`,'#0ea5e9',()=>startTransition('节奏选曲!',openRhythmLobby),{size:16.5,r:14,dark:'#0369a1',border:'#ffd23f'});
+  button(bx,btnY,cw,ch,_t('modeEasy'),_t('modeEasySub',{score:topE}),'#28c77b',()=>startTransition(_t('transEasy'),()=>startGame('easy')),{size:17,r:14,dark:'#188d55'});
+  button(bx+cw+10,btnY,cw,ch,_t('modeChallenge'),_t('modeChallengeSub',{score:topC}),'#ff6b2b',()=>startTransition(_t('transChallenge'),()=>startGame('challenge')),{size:17,r:14,dark:'#c93c0e'});
+  button(bx,btnY+ch+rgap,cw,ch,_t('modePk'),_t('modePkSub'),'#8a3ffc',()=>startTransition(_t('transPk'),()=>openPkLobby('duel')),{size:16.5,r:14,dark:'#5b21b6',border:'#ffd23f'});
+  button(bx+cw+10,btnY+ch+rgap,cw,ch,_t('modeRhythm'),_t('modeRhythmSub',{score:topR}),'#0ea5e9',()=>startTransition(_t('transRhythm'),openRhythmLobby),{size:16.5,r:14,dark:'#0369a1',border:'#ffd23f'});
 
   const third=(bw-16)/3,uy=btnY+(ch+rgap)*2+2;
-  button(bx,uy,third,40,'🏆 全服榜','','#3a4ab0',()=>{lbTab=mode;showLB=true;fetchGlobalLeaderboard(lbTab);},{size:13,r:12,dark:'#25317d'});
-  button(bx+third+8,uy,third,40,'⚙️ 设置','','#7042b8',openSettings,{size:13,r:12,dark:'#4c2985'});
-  button(bx+(third+8)*2,uy,third,40,muted?'🔇 静音':'🔊 音效','','#4b4f78',()=>{muted=!muted;},{size:13,r:12,dark:'#313456'});
-  const tips=['盯紧顶部力度条：指针进入金区点击「投篮」','新上线「钢琴节奏」模式：左手音轨运球晃猫 + 右手绝杀！','点右上 ⚙️ 可随时暂停、重开、改名或切换男女主角'];
+  button(bx,uy,third,40,_t('btnLeaderboard'),'','#3a4ab0',()=>{lbTab=mode;showLB=true;fetchGlobalLeaderboard(lbTab);},{size:13,r:12,dark:'#25317d'});
+  button(bx+third+8,uy,third,40,_t('btnSettings'),'','#7042b8',openSettings,{size:13,r:12,dark:'#4c2985'});
+  button(bx+(third+8)*2,uy,third,40,muted?_t('btnSoundOff'):_t('btnSoundOn'),'','#4b4f78',()=>{muted=!muted;},{size:13,r:12,dark:'#313456'});
+  const tips=[_t('tip1'),_t('tip2'),_t('tip3')];
   tips.forEach((s,i)=>txt(s,L.cx,uy+58+i*20,11.5,i===1?'#ffd23f':'rgba(255,255,255,.88)',{weight:'600',stroke:INK,sw:3}));
   if(showLB)drawLeaderboardModal();
 }
@@ -603,9 +623,9 @@ function drawRocket(x,y,sc,flameOn,shakeOn){
   if(rImg&&rImg._ready){
     const dh=240,dw=dh*(rImg.width/rImg.height);
     ctx.drawImage(rImg,-dw/2,-dh*.58,dw,dh);
-    ctx.save();circle(0,-dh*.22,15);ctx.clip();
+    ctx.save();circle(0,-dh*.207,15);ctx.clip();
     const p=pPortrait('fire')||pPortrait('happy');
-    if(p&&p._ready)ctx.drawImage(p,-17,-dh*.22-17,34,34);
+    if(p&&p._ready)ctx.drawImage(p,-17,-dh*.207-17,34,34);
     ctx.restore();
     ctx.restore();
     return;
@@ -763,7 +783,7 @@ function drawActorBack(x,y,gender,face,pose){
   let jy=0;
   if(pose==='cheer')jy=-Math.sin(Math.abs(Math.sin(time*7))*Math.PI)*18;
   else if(pose==='shoot')jy=-Math.sin((1-Math.min(1,player.shotT/.38))*Math.PI)*16;
-  ctx.fillStyle='rgba(0,0,0,.32)';ell(x,y+2,30,8);ctx.fill();
+  drawFloorShadow(x,y,30,8,jy);
   const prefix=gender==='girl'?'girl_':'player_';
   const h=viewMode==='ipad'?142:152;
   const img=SPRITES[prefix+(pose==='shoot'?'shoot':(pose==='cheer'?'cheer':'hold'))];
@@ -773,7 +793,7 @@ function drawActorBack(x,y,gender,face,pose){
 
 function drawDefenderSprite(x,y,gender,leaping,jumpT){
   const jy=leaping?-Math.sin(clamp(jumpT)*Math.PI*0.65)*56:Math.sin(time*5)*2;
-  ctx.fillStyle='rgba(0,0,0,.28)';ell(x,y+4,26,7);ctx.fill();
+  drawFloorShadow(x,y,28,7,jy);
   if(leaping&&jumpT>0.05){
     ctx.save();
     for(let i=0;i<2;i++){
@@ -785,8 +805,8 @@ function drawDefenderSprite(x,y,gender,leaping,jumpT){
     ctx.restore();
   }
   const prefix=gender==='girl'?'girl_':'player_';
-  const img=SPRITES[prefix+(leaping?'cheer':'hold')];
-  const h=viewMode==='ipad'?116:120;
+  const img=SPRITES[prefix+(leaping?'block':'defend')]||SPRITES[prefix+(leaping?'cheer':'hold')];
+  const h=viewMode==='ipad'?118:124;
   if(drawSprite(img,x,y+jy,h,false))return;
   ctx.fillStyle='#5fc8ff';circle(x,y-48+jy,20);ctx.fill();
 }
@@ -958,7 +978,7 @@ function drawPkDuel(){
   const defX=L.cx+(defLane-1)*44;
   const defGender=isOff?pk.oppInfo.gender:playerGender;
   const leaping=(d.phase==='reveal'&&d.outcome&&(d.outcome.type==='block'||d.myChoice.lane===d.oppChoice.lane));
-  drawDefenderSprite(defX,L.base+30,defGender,leaping,d.defJumpT);
+  drawDefenderSprite(defX,L.base+34,defGender,leaping,d.defJumpT);
 
   if(d.phase==='pick'||d.phase==='wait'){
     const sec=Math.ceil(d.phase==='pick'?d.pickTimer:d.waitTimer);

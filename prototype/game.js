@@ -44,10 +44,16 @@ if(typeof Image!=='undefined'){
     ['player_shoot','assets/player_shoot.png'],
     ['player_cheer','assets/player_cheer.png'],
     ['player_cry','assets/player_cry.png'],
+    ['player_defend','assets/player_defend.png'],
+    ['player_block','assets/player_block.png'],
+    ['player_dribble','assets/player_dribble.png'],
     ['girl_hold','assets/girl_hold.png'],
     ['girl_shoot','assets/girl_shoot.png'],
     ['girl_cheer','assets/girl_cheer.png'],
     ['girl_cry','assets/girl_cry.png'],
+    ['girl_defend','assets/girl_defend.png'],
+    ['girl_block','assets/girl_block.png'],
+    ['girl_dribble','assets/girl_dribble.png'],
     ['cat_defend','assets/cat_defend.png'],
     ['cat_dizzy','assets/cat_dizzy.png'],
     ['cat_block','assets/cat_block.png'],
@@ -78,7 +84,7 @@ try{
   if(pn)playerName=pn.slice(0,12);
 }catch(e){}
 
-const defaultName=()=>playerGender==='girl'?'绿鞋少女':'绿鞋少年';
+const defaultName=()=>typeof I18N!=='undefined'?I18N.t(playerGender==='girl'?'defaultGirl':'defaultBoy'):(playerGender==='girl'?'绿鞋少女':'绿鞋少年');
 const getDisplayName=()=>playerName.trim()||defaultName();
 const pSprite=pose=>SPRITES[(playerGender==='girl'?'girl_':'player_')+pose];
 const pPortrait=key=>PORTRAITS[(playerGender==='girl'?'girl_':'')+key];
@@ -131,7 +137,7 @@ function layout(){
     const bgH=LH,bgW=bgH*(4/3),bgX=(LW-bgW)/2,bgY=-36;
     L.bg={x:bgX,y:bgY,w:bgW,h:bgH};
     L.wallY=bgY+bgH*0.69;L.base=L.wallY+4;
-    L.hoopH=198;L.hoopTop=L.base+12-L.hoopH;L.hoopY=L.hoopTop+30;L.rimY=L.hoopTop+L.hoopH*(136/426);
+    L.hoopH=198;L.hoopTop=L.base+12-L.hoopH;L.hoopY=L.hoopTop+30;L.rimY=L.hoopTop+L.hoopH*0.307;
     L.laneGap=175;L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
     L.playerY=492;
     const bottomPad=Math.max(22,L.safeB+16),kw=64,kh=78,gap=8,x0=24;
@@ -143,7 +149,7 @@ function layout(){
     const bgH=590,bgW=bgH*(4/3),bgX=(LW-bgW)/2,bgY=370-bgH*0.69;
     L.bg={x:bgX,y:bgY,w:bgW,h:bgH};
     L.wallY=370;L.base=374;
-    L.hoopH=196;L.hoopTop=L.base+12-L.hoopH;L.hoopY=L.hoopTop+30;L.rimY=L.hoopTop+L.hoopH*(136/426);
+    L.hoopH=196;L.hoopTop=L.base+12-L.hoopH;L.hoopY=L.hoopTop+30;L.rimY=L.hoopTop+L.hoopH*0.307;
     L.laneGap=Math.min(115,LW*0.28);L.lanes=[L.cx-L.laneGap,L.cx,L.cx+L.laneGap];
     const bottomPad=Math.max(74,54+L.safeB),kw=62,kh=80,gap=8,x0=14;
     L.keys=[0,1,2].map(i=>({x:x0+i*(kw+gap),y:LH-kh-bottomPad,w:kw,h:kh}));
@@ -198,6 +204,11 @@ function resetLeaderboard(m){
 }
 
 async function fetchGlobalLeaderboard(m){
+  if(typeof GamePlatform!=='undefined'&&GamePlatform.isOfflineOnly()){
+    lbOnline[m]=false;
+    if(!lbCache[m])lbCache[m]=getLocalLB(m);
+    return getLeaderboard(m);
+  }
   if(typeof fetch!=='function')return getLeaderboard(m);
   lbLoading=true;
   try{
@@ -238,7 +249,7 @@ async function submitGlobalScore(customName){
   const localRes=recordLocalScore(mode,st.score,clean,playerGender);
   endInfo.entryId=localRes.id;
   endInfo.rank=localRes.rank;
-  if(typeof fetch==='function'){
+  if(typeof fetch==='function'&&!(typeof GamePlatform!=='undefined'&&GamePlatform.isOfflineOnly())){
     try{
       const payload={mode,name:clean,score:st.score,gender:playerGender};
       if(mode==='rhythm'&&typeof rhythm!=='undefined'){payload.stars=rhythm.stars;payload.maxCombo=rhythm.maxCombo;}
@@ -308,6 +319,7 @@ function startGame(m){
   lastCount=-1;feverT=0;netT=0;BGM.reset();
   hideSubmitBar();
   fetchGlobalLeaderboard(m);
+  if(typeof GamePlatform!=='undefined')GamePlatform.gameplayStart();
 }
 
 function computePreviewRank(m,sc){
@@ -324,7 +336,8 @@ function finish(){
   endInfo={rank:r,entryId:'',outcome,rocketLaunched:false,fwTimer:0,submitted:false};
   if(outcome==='fail')SFX.sadEnd();
   else if(outcome==='win'){SFX.winEnd();confetti();}
-  else{SFX.champStart();confetti();}
+  else{SFX.champStart();confetti();if(typeof GamePlatform!=='undefined')GamePlatform.happytime();}
+  if(typeof GamePlatform!=='undefined')GamePlatform.gameplayStop();
   fetchGlobalLeaderboard(mode);
 }
 
@@ -337,6 +350,7 @@ const dom=typeof document!=='undefined'?{
   girlBtn:document.getElementById('genderGirlBtn'),
   soundBtn:document.getElementById('setSoundBtn'),
   viewBtn:document.getElementById('setViewBtn'),
+  langBtn:document.getElementById('setLangBtn'),
   btnResume:document.getElementById('btnResume'),
   btnRestart:document.getElementById('btnRestart'),
   btnQuit:document.getElementById('btnQuit'),
@@ -349,14 +363,16 @@ const dom=typeof document!=='undefined'?{
 
 function syncSettingsUI(){
   if(!dom.overlay)return;
+  const _t=(k,v)=>typeof I18N!=='undefined'?I18N.t(k,v):k;
   if(dom.nameInput&&dom.nameInput.value!==playerName)dom.nameInput.value=playerName;
   if(dom.boyBtn)dom.boyBtn.classList.toggle('active',playerGender==='boy');
   if(dom.girlBtn)dom.girlBtn.classList.toggle('active',playerGender==='girl');
-  if(dom.soundBtn)dom.soundBtn.textContent=muted?'🔇 声音：关':'🔊 声音：开';
-  if(dom.viewBtn)dom.viewBtn.textContent=viewMode==='phone'?'📱 画幅：手机':'📟 画幅：iPad';
+  if(dom.soundBtn)dom.soundBtn.textContent=muted?_t('setSoundOff'):_t('setSoundOn');
+  if(dom.viewBtn)dom.viewBtn.textContent=viewMode==='phone'?_t('setViewPhone'):_t('setViewIpad');
+  if(dom.langBtn)dom.langBtn.textContent=_t('setLangBtn');
   const inGame=(scene==='play'||scene==='intro'||scene==='over'||scene==='pk_duel'||scene==='pk_speed'||scene==='rhythm_play');
   const isOnlinePk=(inGame&&scene.startsWith('pk_')&&!pk.isAI);
-  if(dom.title)dom.title.textContent=inGame?(isOnlinePk?'⚙️ 联机设置（对局继续进行）':'⏸ 游戏暂停 · 系统设置'):'⚙️ 系统设置';
+  if(dom.title)dom.title.textContent=inGame?(isOnlinePk?_t('settingsTitleOnline'):_t('settingsTitlePause')):_t('settingsTitleMenu');
   if(dom.btnResume)dom.btnResume.style.display=inGame?'block':'none';
   if(dom.btnRestart)dom.btnRestart.style.display=(inGame&&!isOnlinePk)?'block':'none';
   if(dom.btnQuit)dom.btnQuit.style.display=inGame?'block':'none';
@@ -366,6 +382,7 @@ function syncSettingsUI(){
 function openSettings(){
   settingsOpen=true;
   if(scene==='play'||scene==='intro'||scene==='rhythm_play'||((scene==='pk_duel'||scene==='pk_speed')&&pk.isAI))paused=true;
+  if(typeof GamePlatform!=='undefined')GamePlatform.gameplayStop();
   syncSettingsUI();
   if(dom.overlay)dom.overlay.classList.add('show');
 }
@@ -373,23 +390,28 @@ function closeSettings(silent=false){
   settingsOpen=false;paused=false;
   if(dom.nameInput&&!silent)setPlayerName(dom.nameInput.value);
   if(dom.overlay)dom.overlay.classList.remove('show');
+  if(typeof GamePlatform!=='undefined'&&(scene==='play'||scene==='rhythm_play'))GamePlatform.gameplayStart();
 }
 function restartFromPause(){
+  const _t=(k)=>typeof I18N!=='undefined'?I18N.t(k):k;
   if(dom.nameInput)setPlayerName(dom.nameInput.value);
   closeSettings(true);
   if(scene==='pk_duel'||scene==='pk_speed'){pkRematch(pk.mode);return;}
-  if(scene==='rhythm_play'){startTransition('重新演奏!',()=>startRhythmGame(rhythm.selectedSongId));return;}
-  startTransition('重新挑战!',()=>startGame(mode));
+  if(scene==='rhythm_play'){startTransition(_t('transRestartRhythm'),()=>startRhythmGame(rhythm.selectedSongId));return;}
+  startTransition(_t('transRestart'),()=>startGame(mode));
 }
 function quitToMenu(){
+  const _t=(k)=>typeof I18N!=='undefined'?I18N.t(k):k;
   if(dom.nameInput)setPlayerName(dom.nameInput.value);
   closeSettings(true);
+  if(typeof GamePlatform!=='undefined')GamePlatform.gameplayStop();
   if(typeof pkLeaveRoom==='function')pkLeaveRoom();
-  startTransition('回到街头',()=>{scene='menu';time=0;});
+  startTransition(_t('transMenu'),()=>{scene='menu';time=0;});
 }
 function hideSubmitBar(){if(dom.submitBar)dom.submitBar.classList.remove('show');if(dom.submitInput)delete dom.submitInput.dataset.edited;}
 function updateSubmitBarUI(){
   if(!dom.submitBar)return;
+  const _t=(k,v)=>typeof I18N!=='undefined'?I18N.t(k,v):k;
   const delay=endInfo.outcome==='champ'?3.3:1.45;
   const shouldShow=((scene==='end'||scene==='rhythm_end')&&!settingsOpen&&time>=delay+0.35&&!endInfo.submitted);
   dom.submitBar.classList.toggle('show',shouldShow);
@@ -397,12 +419,12 @@ function updateSubmitBarUI(){
     if(dom.submitInput&&!dom.submitInput.dataset.edited){dom.submitInput.value=playerName||defaultName();}
     if(dom.submitBtn){
       dom.submitBtn.disabled=lbSubmitting;
-      dom.submitBtn.textContent=lbSubmitting?'提交中...':'🏆 上榜';
+      dom.submitBtn.textContent=lbSubmitting?_t('submitBtnLoading'):_t('submitBtn');
     }
     if(dom.submitTip){
       dom.submitTip.textContent=endInfo.rank>0
-        ?`🎯 本局 ${st.score} 分（预计第 ${endInfo.rank} 名），输入名字上全服榜！`
-        :`🎯 本局 ${st.score} 分，留个名字记录成绩吧！`;
+        ?_t('submitTipRank',{score:st.score,rank:endInfo.rank})
+        :_t('submitTipNoRank',{score:st.score});
     }
   }
 }
@@ -413,6 +435,7 @@ if(dom.overlay){
   dom.girlBtn.addEventListener('click',()=>{SFX.tap();setGender('girl');});
   dom.soundBtn.addEventListener('click',()=>{muted=!muted;if(!muted)ac();SFX.tap();syncSettingsUI();});
   dom.viewBtn.addEventListener('click',()=>{SFX.tap();toggleViewMode();});
+  if(dom.langBtn)dom.langBtn.addEventListener('click',()=>{SFX.tap();if(typeof I18N!=='undefined')I18N.toggleLang();syncSettingsUI();});
   dom.btnResume.addEventListener('click',()=>{SFX.tap();closeSettings();});
   dom.btnRestart.addEventListener('click',()=>{SFX.tap();restartFromPause();});
   dom.btnQuit.addEventListener('click',()=>{SFX.tap();quitToMenu();});
@@ -756,6 +779,15 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('resize',resize);
 
 // ================== 启动主循环 ==================
+if(typeof I18N!=='undefined')I18N.applyDomI18n();
+if(typeof GamePlatform!=='undefined'){
+  let _mutedBeforeAd=false;
+  GamePlatform.onAudioMuteChange((adActive)=>{
+    if(adActive){_mutedBeforeAd=muted;muted=true;paused=true;}
+    else{muted=_mutedBeforeAd;paused=false;if(!muted)ac();}
+  });
+  GamePlatform.loadingFinished();
+}
 resize();hoopX=L.lanes[1];
 fetchGlobalLeaderboard('challenge');
 fetchGlobalLeaderboard('easy');

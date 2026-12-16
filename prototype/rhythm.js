@@ -176,6 +176,10 @@ const rhythm={
   ballAnim:null,
   popups:[],
   keyFlash:[0,0,0],
+  laneBeam:[0,0,0],
+  shootBeamT:0,
+  hitRings:[],
+  comboPopT:0,
   shootFlash:0,
   finished:false,
   stars:0
@@ -246,6 +250,10 @@ function startRhythmGame(songId){
   rhythm.ballAnim=null;
   rhythm.popups=[];
   rhythm.keyFlash=[0,0,0];
+  rhythm.laneBeam=[0,0,0];
+  rhythm.shootBeamT=0;
+  rhythm.hitRings=[];
+  rhythm.comboPopT=0;
   rhythm.shootFlash=0;
   rhythm.finished=false;
   rhythm.stars=0;
@@ -262,6 +270,7 @@ function startRhythmGame(songId){
   paused=false;
   parts=[];pops=[];balls=[];
   BGM.reset();
+  if(typeof RHYTHM_BGM!=='undefined')RHYTHM_BGM.reset();
   hideSubmitBar();
   if(typeof ac==='function')ac();
   scene='rhythm_play';time=0;
@@ -281,16 +290,30 @@ function rhythmTriggerCutIn(who,key,text,dur=1.15){
 
 function rhythmArenaGeo(){
   const isPad=(viewMode==='ipad');
-  const hoopH=isPad?205:156;
-  const hoopBaseY=L.wallY+(isPad?76:70);
-  const rightRimX=LW*(isPad?0.80:0.78);
+  const hoopH=isPad?196:148;
+  const hoopBaseY=L.wallY+(isPad?58:50);
+  const rightRimX=LW*(isPad?0.84:0.86);
   const leftRimX=LW-rightRimX;
   const rimY=(hoopBaseY-hoopH*0.95)+hoopH*0.327;
-  const px=LW*(isPad?0.21:0.18);
-  const py=hoopBaseY+(isPad?12:8)+(rhythm.playerLane-1)*(isPad?10:8);
-  const catBaseX=rightRimX-(isPad?72:20);
-  const catY=hoopBaseY-(isPad?4:2);
-  return {hoopH,hoopBaseY,leftRimX,rightRimX,rimY,px,py,catBaseX,catY};
+  const px=LW*(isPad?0.24:0.22);
+  const py=L.wallY+(isPad?116:122)+(rhythm.playerLane-1)*(isPad?10:8);
+  const catBaseX=LW*(isPad?0.75:0.77);
+  const catY=L.wallY+(isPad?112:118);
+  const judgeY=L.keys[0].y-(isPad?32:34)-8;
+  const botHalfW=isPad?Math.min(122,LW*0.26):Math.min(94,LW*0.24);
+  return {hoopH,hoopBaseY,leftRimX,rightRimX,rimY,px,py,catBaseX,catY,judgeY,botHalfW};
+}
+
+function rhythmSpawnHitFX(lane,tier,isShoot=false){
+  const g=rhythmArenaGeo();
+  const lx=L.cx+(-2/3+((isShoot?1:lane)*2)/3)*g.botHalfW;
+  const isP=(tier==='PERFECT');
+  const cols=isShoot?['#ffd23f','#ff8a00','#fff']:[isP?'#ffd23f':'#4ade80','#5ff2ff','#fff'];
+  rhythm.laneBeam[lane]=isP?0.34:0.24;
+  if(isShoot)rhythm.shootBeamT=0.38;
+  rhythm.comboPopT=0.24;
+  rhythm.hitRings.push({x:lx,y:g.judgeY,t:0,dur:0.36,color:cols[0],maxR:isShoot?46:(isP?38:28)});
+  burst(lx,g.judgeY,isShoot?20:(isP?14:8),cols);
 }
 
 function drawRhythmSideHoop(rimX,baseY,h,flipX,shakeT){
@@ -351,7 +374,7 @@ function rhythmHandleLane(lane){
   }
 
   if(!target){
-    if(SFX&&SFX.dribbleStep)SFX.dribbleStep([60,64,67][lane]);
+    if(SFX&&SFX.rhythmTap)SFX.rhythmTap(lane);
     return;
   }
 
@@ -362,7 +385,8 @@ function rhythmHandleLane(lane){
     rhythm.perfectCount++;
     rhythm.score+=(rhythm.fire?4:2)*sm;
     rhythm.catLane=(lane+2)%3;
-    if(SFX&&SFX.dribbleStep)SFX.dribbleStep(n.pitch);
+    if(SFX&&SFX.rhythmHit)SFX.rhythmHit('PERFECT',rhythm.combo,lane);
+    rhythmSpawnHitFX(lane,'PERFECT',false);
     rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'PERFECT','PERFECT! 变向!','#ffd23f');
   }else if(absMs<=diffCfg.goodMs){
     n.hit=true;n.tier='GOOD';
@@ -370,7 +394,8 @@ function rhythmHandleLane(lane){
     rhythm.goodCount++;
     rhythm.score+=(rhythm.fire?2:1)*sm;
     rhythm.catLane=lane;
-    if(SFX&&SFX.dribbleStep)SFX.dribbleStep(n.pitch);
+    if(SFX&&SFX.rhythmHit)SFX.rhythmHit('GOOD',rhythm.combo,lane);
+    rhythmSpawnHitFX(lane,'GOOD',false);
     rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD','GOOD! 运球','#4ade80');
   }else{
     n.missed=true;n.tier='MISS';
@@ -421,8 +446,9 @@ function rhythmHandleShoot(){
       rhythm.score+=pts;
       rhythm.catState='dizzy';rhythm.catTimer=1.2;
       rhythmSpawnBall(true,true,false);
+      rhythmSpawnHitFX(1,'PERFECT',true);
       if(SFX&&SFX.catDizzy)SFX.catDizzy();
-      if(SFX&&SFX.perfectSwish)SFX.perfectSwish(n.pitch);
+      if(SFX&&SFX.swish)SFX.swish();
       shake=8;
       rhythmTriggerCutIn('cat','cat','PERFECT! 晃倒!',1.2);
       rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'PERFECT',`SWISH! 晃倒 +${pts}`,'#ffd23f');
@@ -434,7 +460,8 @@ function rhythmHandleShoot(){
       rhythm.score+=pts;
       rhythm.catState='dizzy';rhythm.catTimer=0.85;
       rhythmSpawnBall(true,rhythm.fire,false);
-      if(SFX&&SFX.perfectSwish)SFX.perfectSwish(n.pitch);
+      rhythmSpawnHitFX(1,'GOOD',true);
+      if(SFX&&SFX.swish)SFX.swish();
       rhythmTriggerCutIn('player','happy','好球突破!',0.95);
       rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD',`突破得分 +${pts}`,'#4ade80');
       vib(12);
@@ -444,7 +471,8 @@ function rhythmHandleShoot(){
       rhythm.score+=pts;
       rhythm.catState='defend';
       rhythmSpawnBall(true,false,false);
-      if(SFX&&SFX.playPianoNote)SFX.playPianoNote(n.pitch,0.4,0.45);
+      rhythmSpawnHitFX(1,'GOOD',true);
+      if(SFX&&SFX.rhythmHit)SFX.rhythmHit('GOOD',1,1);
       rhythmShowFeedback(target.diffMs,diffCfg.goodMs,'GOOD',`强投擦板 +${pts}`,'#38bdf8');
     }
   }else{
@@ -489,10 +517,15 @@ function updateRhythm(dt){
   const diffCfg=RHYTHM_DIFFICULTIES[rhythm.selectedDiff]||RHYTHM_DIFFICULTIES.easy;
   rhythm.elapsed+=dt;
 
-  const currentBeat=Math.floor((rhythm.elapsed*song.bpm)/60);
-  if(currentBeat>rhythm.lastWholeBeat&&currentBeat>=0){
-    rhythm.lastWholeBeat=currentBeat;
-    if(SFX&&SFX.playRhythmBeatTick)SFX.playRhythmBeatTick(currentBeat,rhythm.fire);
+  if(typeof RHYTHM_BGM!=='undefined'){
+    const bp=RHYTHM_BGM.tick(song,rhythm.elapsed,rhythm.fire);
+    if(bp>0)beatPulse=Math.max(beatPulse,bp);
+  }else{
+    const currentBeat=Math.floor((rhythm.elapsed*song.bpm)/60);
+    if(currentBeat>rhythm.lastWholeBeat&&currentBeat>=0){
+      rhythm.lastWholeBeat=currentBeat;
+      if(SFX&&SFX.playRhythmBeatTick)SFX.playRhythmBeatTick(currentBeat,rhythm.fire);
+    }
   }
 
   const missThresholdSec=diffCfg.goodMs/1000;
@@ -517,7 +550,16 @@ function updateRhythm(dt){
   if(rhythm.shootFlash>0)rhythm.shootFlash=Math.max(0,rhythm.shootFlash-dt);
   if(rhythm.playerHopT>0)rhythm.playerHopT=Math.max(0,rhythm.playerHopT-dt);
   if(rhythm.playerShotT>0)rhythm.playerShotT=Math.max(0,rhythm.playerShotT-dt);
-  for(let k=0;k<3;k++)if(rhythm.keyFlash[k]>0)rhythm.keyFlash[k]=Math.max(0,rhythm.keyFlash[k]-dt);
+  for(let k=0;k<3;k++){
+    if(rhythm.keyFlash[k]>0)rhythm.keyFlash[k]=Math.max(0,rhythm.keyFlash[k]-dt);
+    if(rhythm.laneBeam[k]>0)rhythm.laneBeam[k]=Math.max(0,rhythm.laneBeam[k]-dt);
+  }
+  if(rhythm.shootBeamT>0)rhythm.shootBeamT=Math.max(0,rhythm.shootBeamT-dt);
+  if(rhythm.comboPopT>0)rhythm.comboPopT=Math.max(0,rhythm.comboPopT-dt);
+  for(let ri=rhythm.hitRings.length-1;ri>=0;ri--){
+    rhythm.hitRings[ri].t+=dt;
+    if(rhythm.hitRings[ri].t>=rhythm.hitRings[ri].dur)rhythm.hitRings.splice(ri,1);
+  }
   if(rhythm.cutIn.dur>0){rhythm.cutIn.t+=dt;if(rhythm.cutIn.t>=rhythm.cutIn.dur)rhythm.cutIn.dur=0;}
 
   if(rhythm.catTimer>0){
@@ -529,6 +571,11 @@ function updateRhythm(dt){
   if(rhythm.ballAnim){
     const b=rhythm.ballAnim;
     b.progress+=dt*2.1;
+    if(b.fire&&b.progress<0.92){
+      const u=clamp(b.progress),arcH=b.blocked?85:138;
+      const fx=lerp(b.x0,b.x1,u),fy=lerp(b.y0,b.y1,u)-arcH*4*u*(1-u);
+      flame({x:fx,y:fy});
+    }
     if(b.progress>=0.92&&!b.netFired){
       b.netFired=true;
       if(b.made){netT=1;burst(b.x1,b.y1+12,b.fire?22:12,b.fire?['#ffd23f','#fff','#ff8a00']:['#5ff2ff','#fff']);}
@@ -559,12 +606,12 @@ function drawRhythmCat(x,y){
   }else if(stCat==='dizzy'){
     jx=Math.sin(time*30)*3;
   }
-  ctx.fillStyle='rgba(0,0,0,.30)';ell(x,y+4,30,8);ctx.fill();
+  drawFloorShadow(x,y,28,7,jy);
   if(stCat==='block'){
     ctx.save();ctx.strokeStyle='rgba(56,232,255,.78)';ctx.lineWidth=3.5;
     circle(x,y-58+jy,44);ctx.stroke();ctx.restore();
   }
-  if(!drawSprite(SPRITES[imgKey],x+jx,y+jy,h,false)){
+  if(!drawSprite(SPRITES[imgKey],x+jx,y+jy,viewMode==='ipad'?118:104,false)){
     ctx.fillStyle='#f97316';circle(x+jx,y-46+jy,22);ctx.fill();
   }
   if(stCat==='dizzy')bubble(x,y-h-8,'晕头转向啦~','#f59e0b');
@@ -609,19 +656,19 @@ function drawRhythm(){
     drawBall(bx,by,lerp(15,10,u),u*10,b.fire);
   }
 
-  // 左侧主角（支持男女切换，面向右侧篮筐）
+  // 左侧主角（支持男女切换，侧面运球/起跳投篮面向右侧篮筐）
   const px=g.px,py=g.py;
   const hopY=rhythm.playerHopT>0?-Math.sin((rhythm.playerHopT/0.22)*Math.PI)*12:0;
   const shotY=rhythm.playerShotT>0?-Math.sin((rhythm.playerShotT/0.36)*Math.PI)*20:0;
-  ctx.fillStyle='rgba(0,0,0,.32)';ell(px,py+4,28,7);ctx.fill();
+  drawFloorShadow(px,py,28,7,hopY+shotY);
   if(rhythm.fire){
-    const fg=ctx.createRadialGradient(px,py-64,8,px,py-64,90);
+    const fg=ctx.createRadialGradient(px,py-58,8,px,py-58,86);
     fg.addColorStop(0,'rgba(255,140,0,.5)');fg.addColorStop(1,'rgba(255,80,0,0)');
-    ctx.fillStyle=fg;circle(px,py-64,90);ctx.fill();
+    ctx.fillStyle=fg;circle(px,py-58,86);ctx.fill();
   }
-  const pPose=rhythm.playerShotT>0?'shoot':(rhythm.combo>=4?'cheer':'hold');
-  const pImg=pSprite(pPose);
-  if(!drawSprite(pImg,px,py+hopY+shotY,viewMode==='ipad'?134:118,pPose==='shoot')){
+  const shooting=(rhythm.playerShotT>0);
+  const pImg=shooting?pSprite('shoot'):(pSprite('dribble')||pSprite('hold'));
+  if(!drawSprite(pImg,px,py+hopY+shotY,viewMode==='ipad'?124:112,shooting)){
     ctx.fillStyle='#fff';circle(px,py-52+hopY+shotY,22);ctx.fill();
   }
 
@@ -630,8 +677,8 @@ function drawRhythm(){
   const kbY=L.keys[0].y-kbH-12;
   const judgeY=kbY+4;
   const trackTopY=Math.max(L.hudTop+(viewMode==='ipad'?76:92),L.base-14);
-  const topHalfW=viewMode==='ipad'?Math.min(54,LW*0.11):Math.min(44,LW*0.11);
-  const botHalfW=viewMode==='ipad'?Math.min(124,LW*0.27):Math.min(92,LW*0.235);
+  const topHalfW=viewMode==='ipad'?46:34;
+  const botHalfW=g.botHalfW;
   const laneColors=['rgba(56,189,248,0.34)','rgba(250,204,21,0.34)','rgba(74,222,128,0.34)'];
   const laneSolid=['#38bdf8','#facc15','#4ade80'];
 
@@ -657,6 +704,13 @@ function drawRhythm(){
     ctx.moveTo(L.cx+t0*topHalfW,trackTopY);ctx.lineTo(L.cx+t1*topHalfW,trackTopY);
     ctx.lineTo(L.cx+t1*botHalfW,judgeY);ctx.lineTo(L.cx+t0*botHalfW,judgeY);
     ctx.closePath();ctx.fill();
+    if(rhythm.laneBeam[lane]>0||(lane===1&&rhythm.shootBeamT>0)){
+      const ba=lane===1?Math.max(rhythm.laneBeam[lane]/0.34,rhythm.shootBeamT/0.38):(rhythm.laneBeam[lane]/0.34);
+      const bg=ctx.createLinearGradient(0,judgeY,0,trackTopY);
+      bg.addColorStop(0,(lane===1&&rhythm.shootBeamT>0)?`rgba(255,210,63,${0.62*ba})`:`rgba(95,242,255,${0.55*ba})`);
+      bg.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=bg;ctx.fill();
+    }
     ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=1.5;ctx.stroke();
   }
 
@@ -745,6 +799,16 @@ function drawRhythm(){
     }
   }
 
+  // 命中瞬间扩散光环冲击波
+  for(let ri=0;ri<rhythm.hitRings.length;ri++){
+    const hr=rhythm.hitRings[ri],u=clamp(hr.t/hr.dur);
+    ctx.save();
+    ctx.globalAlpha=1-u;
+    ctx.strokeStyle=hr.color;ctx.lineWidth=3.5*(1-u)+1;
+    circle(hr.x,hr.y,8+hr.maxR*ease(u));ctx.stroke();
+    ctx.restore();
+  }
+
   // 5. 顶部 HUD（得分、曲目胶囊、连击、画幅/设置键）
   const t=L.hudTop;
   skewPanel(12,t,138,46,-10);ctx.fillStyle='#1f3563';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#5fc8ff';ctx.stroke();
@@ -766,8 +830,12 @@ function drawRhythm(){
   skewPanel(LW-136,t,124,44,-10);
   ctx.fillStyle=rhythm.combo>=2?'#a82028':'#222c52';ctx.fill();
   ctx.lineWidth=3;ctx.strokeStyle=rhythm.combo>=2?'#ffae34':'#5fc8ff';ctx.stroke();
-  if(rhythm.combo>=2)txt('COMBO ×'+rhythm.combo,LW-74,t+22,15,'#ffd23f',{stroke:INK,sw:3.5});
-  else txt(diffCfg.label+' '+diffCfg.starsText,LW-74,t+22,12,'#fff',{stroke:INK,sw:3});
+  if(rhythm.combo>=2){
+    const cSc=1+(rhythm.comboPopT>0?0.18*Math.sin((rhythm.comboPopT/0.24)*Math.PI):0);
+    ctx.save();ctx.translate(LW-74,t+22);ctx.scale(cSc,cSc);
+    txt('COMBO ×'+rhythm.combo,0,0,15,'#ffd23f',{stroke:INK,sw:3.5});
+    ctx.restore();
+  }else txt(diffCfg.label+' '+diffCfg.starsText,LW-74,t+22,12,'#fff',{stroke:INK,sw:3});
   if(rhythm.fire)txt('🔥 着火 ×2',16,viewMode==='ipad'?t+62:t+92,13.5,'#ff8a00',{align:'left',stroke:INK,sw:3.5});
 
   drawViewToggle();
@@ -834,7 +902,7 @@ function drawRhythmLobby(){
   const compact=(LH<660);
   const cy0=topY+(compact?36:54);
   txt('钢琴节奏 · 突破投篮',L.cx,cy0,compact?25:28,'#ffd23f',{stroke:INK,sw:7});
-  txt('左手钢琴音轨运球晃猫 · 右手重音绝杀投篮',L.cx,cy0+24,11.5,'#7fdcff',{stroke:INK,sw:3});
+  txt('动感街球曲库 BGM · 左手变向右手绝杀踩点特效',L.cx,cy0+24,11.5,'#7fdcff',{stroke:INK,sw:3});
 
   // 阿狸小猫守关展示（留足与副标题间距）
   const stageY=cy0+(compact?118:142);
