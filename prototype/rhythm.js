@@ -968,7 +968,7 @@ function drawRhythmLobby(){
   txt(T('rhyBossSub'),L.cx,stageY+14,11.5,'#ffd23f',{stroke:INK,sw:3});
 
   // 三首曲目选曲卡片
-  const cw=Math.min(350,LW-26),cx0=L.cx-cw/2;
+  const cw=viewMode==='ipad'?Math.min(410,LW-40):Math.min(350,LW-26),cx0=L.cx-cw/2;
   const cardH=compact?52:58,cardGap=compact?7:9,listY=stageY+28;
   RHYTHM_SONG_ORDER.forEach((sid,idx)=>{
     const song=RHYTHM_BEATMAPS[sid],dCfg=RHYTHM_DIFFICULTIES[song.difficulty];
@@ -980,7 +980,7 @@ function drawRhythmLobby(){
     ctx.lineWidth=on?3:2;ctx.strokeStyle=on?'#ffd23f':'#5b6da3';ctx.stroke();
 
     txt(`${dCfg.starsText}  ${T(song.titleKey)}`,cx0+14,y+cardH*0.34,14,on?'#ffd23f':'#fff',{align:'left',stroke:INK,sw:3});
-    txt(`${T(song.composerKey)} · ${song.bpm} BPM · ${T(song.descKey)}`,cx0+14,y+cardH*0.72,10.5,'#9ed8ff',{align:'left'});
+    txt(`${T(song.composerKey)} · ${song.bpm} BPM · ${T(song.descKey)}`,cx0+14,y+cardH*0.72,9.8,'#9ed8ff',{align:'left'});
 
     const starStr=best.stars>0?('★'.repeat(best.stars)+'☆'.repeat(3-best.stars)):T('rhyNotCleared');
     txt(best.score>0?T('scoreUnit',{score:best.score}):T('rhyNewSong'),cx0+cw-14,y+cardH*0.34,13,best.score>0?'#7dff6b':'#ffd23f',{align:'right',stroke:INK,sw:2.5});
