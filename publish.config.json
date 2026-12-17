@@ -1,7 +1,7 @@
 {
   "id": "daodan-streetball",
   "slug": "street-hoop",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "sourceDir": "prototype",
   "outDir": "dist",
   "metadata": {

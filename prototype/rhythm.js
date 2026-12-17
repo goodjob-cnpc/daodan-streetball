@@ -926,10 +926,6 @@ function drawRhythm(){
   });
 
   const s=L.shoot;
-  if(viewMode==='ipad'){
-    txt(T('rhythmLeftHint'),(k0.x+k2.x+k2.w)/2,k0.y-17,11.5,'#e2f1ff',{stroke:INK,sw:3});
-    txt(T('rhythmRightHint'),s.x,s.y-s.r-17,11.5,'#ffe484',{stroke:INK,sw:3});
-  }
   if(readyShoot){
     circle(s.x,s.y,s.r+14+Math.sin(time*22)*2.5);ctx.fillStyle='rgba(255,210,63,0.48)';ctx.fill();
   }
@@ -938,6 +934,10 @@ function drawRhythm(){
   drawBall(s.x,s.y,s.r,.15,rhythm.fire||readyShoot);
   circle(s.x,s.y,s.r+4);ctx.lineWidth=readyShoot?4.5:3.5;ctx.strokeStyle=rhythm.shootFlash>0?'#fff':'#ffd23f';ctx.stroke();
   txt(T('btnShoot'),s.x,s.y,I18N.isEn()?16:19,'#fff',{stroke:INK,sw:5});
+  if(viewMode==='ipad'){
+    txt(T('rhythmLeftHint'),(k0.x+k2.x+k2.w)/2,k0.y-22,11.5,'#e2f1ff',{stroke:INK,sw:3});
+    txt(T('rhythmRightHint'),Math.min(s.x,LW-74),Math.min(k0.y-22,s.y-s.r-38),11.5,'#ffe484',{stroke:INK,sw:3});
+  }
 
   // 8. 飘字判定反馈
   for(let p=0;p<rhythm.popups.length;p++){
