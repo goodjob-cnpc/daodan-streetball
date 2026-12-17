@@ -322,6 +322,7 @@ function startGame(m){
   st={score:0,combo:0,maxCombo:0,perfect:0,good:0,miss:0,shots:0,pStreak:0,fire:false};
   player.enter=0;player.shotT=player.cheerT=player.sadT=0;
   lastCount=-1;feverT=0;netT=0;BGM.reset();
+  if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.stop();
   hideSubmitBar();
   fetchGlobalLeaderboard(m);
   if(typeof GamePlatform!=='undefined')GamePlatform.gameplayStart();
@@ -387,6 +388,7 @@ function syncSettingsUI(){
 function openSettings(){
   settingsOpen=true;
   if(scene==='play'||scene==='intro'||scene==='rhythm_play'||((scene==='pk_duel'||scene==='pk_speed')&&pk.isAI))paused=true;
+  if(scene==='rhythm_play'&&typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.pause();
   if(typeof GamePlatform!=='undefined')GamePlatform.gameplayStop();
   syncSettingsUI();
   if(dom.overlay)dom.overlay.classList.add('show');
@@ -395,6 +397,7 @@ function closeSettings(silent=false){
   settingsOpen=false;paused=false;
   if(dom.nameInput&&!silent)setPlayerName(dom.nameInput.value);
   if(dom.overlay)dom.overlay.classList.remove('show');
+  if(scene==='rhythm_play'&&typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.resume();
   if(typeof GamePlatform!=='undefined'&&(scene==='play'||scene==='rhythm_play'))GamePlatform.gameplayStart();
 }
 function restartFromPause(){
@@ -410,6 +413,7 @@ function quitToMenu(){
   if(dom.nameInput)setPlayerName(dom.nameInput.value);
   closeSettings(true);
   if(typeof GamePlatform!=='undefined')GamePlatform.gameplayStop();
+  if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.stop();
   if(typeof pkLeaveRoom==='function')pkLeaveRoom();
   startTransition(_t('transMenu'),()=>{scene='menu';time=0;});
 }
@@ -438,7 +442,7 @@ if(dom.overlay){
   dom.nameInput.addEventListener('input',e=>setPlayerName(e.target.value));
   dom.boyBtn.addEventListener('click',()=>{SFX.tap();setGender('boy');});
   dom.girlBtn.addEventListener('click',()=>{SFX.tap();setGender('girl');});
-  dom.soundBtn.addEventListener('click',()=>{muted=!muted;if(!muted)ac();SFX.tap();syncSettingsUI();});
+  dom.soundBtn.addEventListener('click',()=>{muted=!muted;if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.setMuted(muted);if(!muted)ac();SFX.tap();syncSettingsUI();});
   dom.viewBtn.addEventListener('click',()=>{SFX.tap();toggleViewMode();});
   if(dom.langBtn)dom.langBtn.addEventListener('click',()=>{SFX.tap();if(typeof I18N!=='undefined')I18N.toggleLang();syncSettingsUI();});
   dom.btnResume.addEventListener('click',()=>{SFX.tap();closeSettings();});
@@ -788,8 +792,8 @@ if(typeof I18N!=='undefined')I18N.applyDomI18n();
 if(typeof GamePlatform!=='undefined'){
   let _mutedBeforeAd=false;
   GamePlatform.onAudioMuteChange((adActive)=>{
-    if(adActive){_mutedBeforeAd=muted;muted=true;paused=true;}
-    else{muted=_mutedBeforeAd;paused=false;if(!muted)ac();}
+    if(adActive){_mutedBeforeAd=muted;muted=true;paused=true;if(typeof RHYTHM_AUDIO!=='undefined'){RHYTHM_AUDIO.setMuted(true);RHYTHM_AUDIO.pause();}}
+    else{muted=_mutedBeforeAd;paused=false;if(typeof RHYTHM_AUDIO!=='undefined'){RHYTHM_AUDIO.setMuted(muted);if(scene==='rhythm_play')RHYTHM_AUDIO.resume();}if(!muted)ac();}
   });
   GamePlatform.loadingFinished();
 }

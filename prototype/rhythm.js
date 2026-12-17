@@ -4,6 +4,10 @@
 // 《捣蛋街头篮球 · Street Hoop》第四玩法：钢琴节奏 · 突破投篮 (prototype/rhythm.js)
 // 加载顺序：audio.js -> pk.js -> rhythm.js -> draw.js -> game.js
 // 严格遵守：原生 Canvas 2D、无 ES import/export、统一左下(左/中/右)+右下(投篮)操控
+// 90s CC0 Original Piano Tracks by CatComposer (Flat.io):
+//   - Fields of Adventure: https://flat.io/score/69f24269daa21b49e96386d0-fields-of-adventure
+//   - Intense Jazz:        https://flat.io/score/69e6acd7fee82c43e072b47a-intense-jazz
+//   - Partrium:            https://flat.io/score/69d5a15c634ded86068a6899-partrium
 // ============================================================================
 
 const RHYTHM_DIFFICULTIES={
@@ -14,7 +18,7 @@ const RHYTHM_DIFFICULTIES={
     perfectMs:160,
     goodMs:260,
     approachBeats:3.0,
-    scoreMult:100
+    scoreMult:36
   },
   normal:{
     key:'normal',
@@ -23,7 +27,7 @@ const RHYTHM_DIFFICULTIES={
     perfectMs:120,
     goodMs:200,
     approachBeats:2.6,
-    scoreMult:120
+    scoreMult:34
   },
   hard:{
     key:'hard',
@@ -32,122 +36,164 @@ const RHYTHM_DIFFICULTIES={
     perfectMs:85,
     goodMs:150,
     approachBeats:2.2,
-    scoreMult:135
+    scoreMult:32
   }
 };
 
-// 公版无版权知名钢琴曲库（×100 街机分制，匹配全服榜 15000~28500 分梯度）
+// CC0 Public Domain 原创钢琴曲库（90秒精华高潮剪辑 + MIDI 对齐谱面）
 const RHYTHM_BEATMAPS={
-  twinkle_easy:{
-    id:'twinkle_easy',
-    titleKey:'songTwinkleTitle',
-    composerKey:'songTwinkleComp',
-    descKey:'songTwinkleDesc',
-    difficulty:'easy',
-    bpm:88,
-    starsThreshold:[7000,13000,18000],
+  fields_easy:{
+    id:'fields_easy',titleKey:'songFieldsTitle',composerKey:'songFieldsComp',descKey:'songFieldsDesc',
+    difficulty:'easy',bpm:120,durationSec:90,audioSrc:'assets/audio/fields_of_adventure_90s.mp3',
+    starsThreshold:[9000,16000,21000],
     notes:[
-      {beat:4.0,lane:0,type:'dribble',pitch:60},{beat:5.0,lane:0,type:'dribble',pitch:60},
-      {beat:6.0,lane:1,type:'dribble',pitch:67},{beat:7.0,lane:1,type:'shoot',pitch:67},
-
-      {beat:8.0,lane:2,type:'dribble',pitch:69},{beat:9.0,lane:2,type:'dribble',pitch:69},
-      {beat:10.0,lane:1,type:'dribble',pitch:67},{beat:11.0,lane:1,type:'shoot',pitch:67},
-
-      {beat:12.0,lane:0,type:'dribble',pitch:65},{beat:13.0,lane:0,type:'dribble',pitch:65},
-      {beat:14.0,lane:1,type:'dribble',pitch:64},{beat:15.0,lane:1,type:'shoot',pitch:64},
-
-      {beat:16.0,lane:2,type:'dribble',pitch:62},{beat:17.0,lane:1,type:'dribble',pitch:62},
-      {beat:18.0,lane:0,type:'dribble',pitch:60},{beat:19.0,lane:1,type:'shoot',pitch:60},
-
-      {beat:20.0,lane:0,type:'dribble',pitch:67},{beat:21.0,lane:1,type:'dribble',pitch:67},
-      {beat:22.0,lane:2,type:'dribble',pitch:65},{beat:23.0,lane:2,type:'shoot',pitch:65},
-
-      {beat:24.0,lane:2,type:'dribble',pitch:64},{beat:25.0,lane:1,type:'dribble',pitch:64},
-      {beat:26.0,lane:0,type:'dribble',pitch:62},{beat:27.0,lane:0,type:'shoot',pitch:62},
-
-      {beat:28.0,lane:0,type:'dribble',pitch:60},{beat:29.0,lane:1,type:'dribble',pitch:67},
-      {beat:30.0,lane:2,type:'dribble',pitch:69},{beat:31.0,lane:1,type:'shoot',pitch:72}
+      {time:2.25,beat:4.5,lane:0,type:'dribble',pitch:52},{time:3.125,beat:6.25,lane:2,type:'dribble',pitch:83},{time:4.0,beat:8.0,lane:0,type:'dribble',pitch:69},
+      {time:4.875,beat:9.75,lane:1,type:'shoot',pitch:80},{time:5.75,beat:11.5,lane:0,type:'dribble',pitch:59},{time:6.625,beat:13.25,lane:1,type:'dribble',pitch:61},
+      {time:7.5,beat:15.0,lane:0,type:'dribble',pitch:45},{time:8.375,beat:16.75,lane:1,type:'shoot',pitch:61},{time:9.25,beat:18.5,lane:0,type:'dribble',pitch:56},
+      {time:10.125,beat:20.25,lane:2,type:'dribble',pitch:61},{time:11.0,beat:22.0,lane:2,type:'dribble',pitch:81},{time:11.875,beat:23.75,lane:1,type:'shoot',pitch:80},
+      {time:12.75,beat:25.5,lane:0,type:'dribble',pitch:74},{time:13.625,beat:27.25,lane:0,type:'dribble',pitch:61},{time:14.5,beat:29.0,lane:2,type:'dribble',pitch:85},
+      {time:15.375,beat:30.75,lane:1,type:'shoot',pitch:80},{time:16.25,beat:32.5,lane:0,type:'dribble',pitch:56},{time:17.125,beat:34.25,lane:2,type:'dribble',pitch:61},
+      {time:18.0,beat:36.0,lane:2,type:'dribble',pitch:69},{time:19.0,beat:38.0,lane:1,type:'shoot',pitch:76},{time:19.875,beat:39.75,lane:0,type:'dribble',pitch:71},
+      {time:20.75,beat:41.5,lane:1,type:'dribble',pitch:68},{time:22.0,beat:44.0,lane:1,type:'dribble',pitch:69},{time:22.875,beat:45.75,lane:1,type:'shoot',pitch:64},
+      {time:23.75,beat:47.5,lane:2,type:'dribble',pitch:68},{time:24.625,beat:49.25,lane:0,type:'dribble',pitch:57},{time:25.5,beat:51.0,lane:0,type:'dribble',pitch:45},
+      {time:26.375,beat:52.75,lane:1,type:'shoot',pitch:83},{time:27.25,beat:54.5,lane:0,type:'dribble',pitch:56},{time:28.125,beat:56.25,lane:2,type:'dribble',pitch:61},
+      {time:29.0,beat:58.0,lane:2,type:'dribble',pitch:81},{time:29.875,beat:59.75,lane:1,type:'shoot',pitch:61},{time:30.75,beat:61.5,lane:2,type:'dribble',pitch:86},
+      {time:31.625,beat:63.25,lane:0,type:'dribble',pitch:61},{time:32.5,beat:65.0,lane:2,type:'dribble',pitch:85},{time:33.375,beat:66.75,lane:1,type:'shoot',pitch:61},
+      {time:34.25,beat:68.5,lane:0,type:'dribble',pitch:56},{time:35.125,beat:70.25,lane:2,type:'dribble',pitch:61},{time:36.0,beat:72.0,lane:0,type:'dribble',pitch:45},
+      {time:36.875,beat:73.75,lane:1,type:'shoot',pitch:61},{time:37.75,beat:75.5,lane:1,type:'dribble',pitch:62},{time:38.75,beat:77.5,lane:2,type:'dribble',pitch:71},
+      {time:39.875,beat:79.75,lane:1,type:'dribble',pitch:68},{time:40.75,beat:81.5,lane:1,type:'shoot',pitch:74},{time:42.0,beat:84.0,lane:0,type:'dribble',pitch:69},
+      {time:42.875,beat:85.75,lane:0,type:'dribble',pitch:64},{time:43.75,beat:87.5,lane:1,type:'dribble',pitch:57},{time:44.75,beat:89.5,lane:1,type:'shoot',pitch:74},
+      {time:46.0,beat:92.0,lane:2,type:'dribble',pitch:81},{time:46.875,beat:93.75,lane:0,type:'dribble',pitch:76},{time:47.75,beat:95.5,lane:0,type:'dribble',pitch:69},
+      {time:48.625,beat:97.25,lane:1,type:'shoot',pitch:81},{time:50.0,beat:100.0,lane:0,type:'dribble',pitch:45},{time:50.875,beat:101.75,lane:2,type:'dribble',pitch:57},
+      {time:51.75,beat:103.5,lane:0,type:'dribble',pitch:52},{time:52.625,beat:105.25,lane:1,type:'shoot',pitch:57},{time:53.5,beat:107.0,lane:0,type:'dribble',pitch:45},
+      {time:54.375,beat:108.75,lane:2,type:'dribble',pitch:83},{time:55.25,beat:110.5,lane:0,type:'dribble',pitch:52},{time:56.125,beat:112.25,lane:1,type:'shoot',pitch:57},
+      {time:57.0,beat:114.0,lane:2,type:'dribble',pitch:73},{time:57.875,beat:115.75,lane:0,type:'dribble',pitch:57},{time:58.75,beat:117.5,lane:2,type:'dribble',pitch:83},
+      {time:59.625,beat:119.25,lane:1,type:'shoot',pitch:71},{time:60.5,beat:121.0,lane:1,type:'dribble',pitch:69},{time:61.375,beat:122.75,lane:0,type:'dribble',pitch:57},
+      {time:62.25,beat:124.5,lane:0,type:'dribble',pitch:56},{time:63.125,beat:126.25,lane:1,type:'shoot',pitch:61},{time:64.0,beat:128.0,lane:0,type:'dribble',pitch:45},
+      {time:64.875,beat:129.75,lane:2,type:'dribble',pitch:61},{time:65.75,beat:131.5,lane:1,type:'dribble',pitch:62},{time:66.625,beat:133.25,lane:1,type:'shoot',pitch:80},
+      {time:67.5,beat:135.0,lane:2,type:'dribble',pitch:78},{time:68.375,beat:136.75,lane:0,type:'dribble',pitch:71},{time:69.25,beat:138.5,lane:0,type:'dribble',pitch:56},
+      {time:70.125,beat:140.25,lane:1,type:'shoot',pitch:61},{time:71.0,beat:142.0,lane:2,type:'dribble',pitch:81},{time:71.875,beat:143.75,lane:2,type:'dribble',pitch:80},
+      {time:72.75,beat:145.5,lane:0,type:'dribble',pitch:83},{time:73.625,beat:147.25,lane:1,type:'shoot',pitch:61},{time:74.5,beat:149.0,lane:2,type:'dribble',pitch:73},
+      {time:75.5,beat:151.0,lane:0,type:'dribble',pitch:68},{time:76.375,beat:152.75,lane:2,type:'dribble',pitch:71},{time:78.0,beat:156.0,lane:1,type:'shoot',pitch:69},
+      {time:78.875,beat:157.75,lane:0,type:'dribble',pitch:64},{time:79.75,beat:159.5,lane:2,type:'dribble',pitch:68},{time:80.625,beat:161.25,lane:0,type:'dribble',pitch:57},
+      {time:81.5,beat:163.0,lane:1,type:'shoot',pitch:45},{time:82.375,beat:164.75,lane:2,type:'dribble',pitch:83},{time:83.25,beat:166.5,lane:0,type:'dribble',pitch:56},
+      {time:84.125,beat:168.25,lane:2,type:'dribble',pitch:61},{time:85.0,beat:170.0,lane:1,type:'shoot',pitch:81},{time:85.875,beat:171.75,lane:0,type:'dribble',pitch:61},
+      {time:86.75,beat:173.5,lane:1,type:'shoot',pitch:86}
     ]
   },
-
-  turkish_normal:{
-    id:'turkish_normal',
-    titleKey:'songTurkishTitle',
-    composerKey:'songTurkishComp',
-    descKey:'songTurkishDesc',
-    difficulty:'normal',
-    bpm:112,
-    starsThreshold:[9000,16000,22000],
+  jazz_normal:{
+    id:'jazz_normal',titleKey:'songJazzTitle',composerKey:'songJazzComp',descKey:'songJazzDesc',
+    difficulty:'normal',bpm:144,durationSec:90,audioSrc:'assets/audio/intense_jazz_90s.mp3',
+    starsThreshold:[9500,16500,21500],
     notes:[
-      {beat:4.0,lane:0,type:'dribble',pitch:71},{beat:4.5,lane:1,type:'dribble',pitch:69},
-      {beat:5.0,lane:2,type:'dribble',pitch:68},{beat:5.5,lane:1,type:'dribble',pitch:69},
-      {beat:6.0,lane:2,type:'shoot',pitch:72},
-
-      {beat:8.0,lane:2,type:'dribble',pitch:74},{beat:8.5,lane:1,type:'dribble',pitch:72},
-      {beat:9.0,lane:0,type:'dribble',pitch:71},{beat:9.5,lane:1,type:'dribble',pitch:72},
-      {beat:10.0,lane:0,type:'shoot',pitch:76},
-
-      {beat:12.0,lane:0,type:'dribble',pitch:77},{beat:12.5,lane:2,type:'dribble',pitch:76},
-      {beat:13.0,lane:0,type:'dribble',pitch:75},{beat:13.5,lane:2,type:'dribble',pitch:76},
-      {beat:14.0,lane:1,type:'shoot',pitch:81},
-
-      {beat:16.0,lane:0,type:'dribble',pitch:76},{beat:16.5,lane:1,type:'dribble',pitch:78},
-      {beat:17.0,lane:2,type:'dribble',pitch:79},{beat:17.5,lane:0,type:'dribble',pitch:76},
-      {beat:18.0,lane:2,type:'shoot',pitch:81},
-
-      {beat:20.0,lane:2,type:'dribble',pitch:79},{beat:20.5,lane:1,type:'dribble',pitch:78},
-      {beat:21.0,lane:0,type:'dribble',pitch:76},{beat:21.5,lane:1,type:'dribble',pitch:74},
-      {beat:22.0,lane:1,type:'shoot',pitch:76},
-
-      {beat:24.0,lane:0,type:'dribble',pitch:72},{beat:24.5,lane:2,type:'dribble',pitch:74},
-      {beat:25.0,lane:1,type:'dribble',pitch:76},{beat:25.5,lane:2,type:'dribble',pitch:79},
-      {beat:26.0,lane:1,type:'shoot',pitch:81}
+      {time:2.292,beat:5.501,lane:1,type:'dribble',pitch:67},{time:2.917,beat:7.001,lane:0,type:'dribble',pitch:33},{time:3.542,beat:8.501,lane:2,type:'dribble',pitch:47},
+      {time:4.167,beat:10.001,lane:2,type:'dribble',pitch:71},{time:4.792,beat:11.501,lane:1,type:'shoot',pitch:55},{time:5.834,beat:14.001,lane:2,type:'dribble',pitch:71},
+      {time:6.459,beat:15.501,lane:0,type:'dribble',pitch:52},{time:7.084,beat:17.001,lane:2,type:'dribble',pitch:66},{time:7.709,beat:18.501,lane:0,type:'dribble',pitch:52},
+      {time:8.334,beat:20.001,lane:1,type:'shoot',pitch:40},{time:8.959,beat:21.501,lane:2,type:'dribble',pitch:67},{time:9.584,beat:23.001,lane:0,type:'dribble',pitch:33},
+      {time:10.209,beat:24.501,lane:2,type:'dribble',pitch:47},{time:10.834,beat:26.001,lane:2,type:'dribble',pitch:71},{time:11.459,beat:27.501,lane:1,type:'shoot',pitch:55},
+      {time:12.5,beat:30.001,lane:2,type:'dribble',pitch:66},{time:13.125,beat:31.501,lane:0,type:'dribble',pitch:54},{time:13.75,beat:33.001,lane:2,type:'dribble',pitch:66},
+      {time:14.375,beat:34.501,lane:0,type:'dribble',pitch:54},{time:15.0,beat:36.001,lane:1,type:'shoot',pitch:66},{time:16.25,beat:39.001,lane:1,type:'dribble',pitch:66},
+      {time:16.875,beat:40.501,lane:0,type:'dribble',pitch:54},{time:17.5,beat:42.001,lane:2,type:'dribble',pitch:66},{time:18.125,beat:43.501,lane:0,type:'dribble',pitch:54},
+      {time:18.75,beat:45.001,lane:1,type:'shoot',pitch:66},{time:19.584,beat:47.001,lane:0,type:'dribble',pitch:62},{time:20.209,beat:48.501,lane:2,type:'dribble',pitch:67},
+      {time:20.834,beat:50.001,lane:0,type:'dribble',pitch:57},{time:21.459,beat:51.501,lane:0,type:'dribble',pitch:57},{time:22.084,beat:53.001,lane:1,type:'shoot',pitch:71},
+      {time:22.778,beat:54.667,lane:0,type:'dribble',pitch:54},{time:23.334,beat:56.001,lane:1,type:'dribble',pitch:55},{time:24.125,beat:57.901,lane:2,type:'dribble',pitch:79},
+      {time:24.688,beat:59.251,lane:2,type:'dribble',pitch:79},{time:25.25,beat:60.601,lane:1,type:'shoot',pitch:79},{time:26.0,beat:62.401,lane:0,type:'dribble',pitch:64},
+      {time:26.938,beat:64.651,lane:2,type:'dribble',pitch:79},{time:27.5,beat:66.001,lane:0,type:'dribble',pitch:61},{time:28.25,beat:67.801,lane:0,type:'dribble',pitch:64},
+      {time:29.188,beat:70.051,lane:1,type:'shoot',pitch:79},{time:29.75,beat:71.401,lane:2,type:'dribble',pitch:79},{time:30.5,beat:73.201,lane:0,type:'dribble',pitch:64},
+      {time:31.438,beat:75.451,lane:2,type:'dribble',pitch:79},{time:32.0,beat:76.801,lane:0,type:'dribble',pitch:61},{time:32.75,beat:78.601,lane:1,type:'shoot',pitch:66},
+      {time:33.688,beat:80.851,lane:2,type:'dribble',pitch:78},{time:34.25,beat:82.201,lane:2,type:'dribble',pitch:78},{time:35.0,beat:84.001,lane:0,type:'dribble',pitch:66},
+      {time:35.938,beat:86.251,lane:2,type:'dribble',pitch:78},{time:36.5,beat:87.601,lane:1,type:'shoot',pitch:64},{time:37.25,beat:89.401,lane:0,type:'dribble',pitch:64},
+      {time:38.188,beat:91.651,lane:2,type:'dribble',pitch:79},{time:38.75,beat:93.001,lane:2,type:'dribble',pitch:79},{time:39.5,beat:94.801,lane:0,type:'dribble',pitch:64},
+      {time:40.438,beat:97.051,lane:1,type:'shoot',pitch:79},{time:41.0,beat:98.401,lane:0,type:'dribble',pitch:61},{time:41.75,beat:100.201,lane:1,type:'dribble',pitch:64},
+      {time:42.688,beat:102.451,lane:2,type:'dribble',pitch:79},{time:43.25,beat:103.801,lane:2,type:'dribble',pitch:79},{time:44.0,beat:105.601,lane:1,type:'shoot',pitch:64},
+      {time:44.938,beat:107.851,lane:2,type:'dribble',pitch:79},{time:45.5,beat:109.201,lane:0,type:'dribble',pitch:61},{time:46.25,beat:111.001,lane:0,type:'dribble',pitch:64},
+      {time:48.5,beat:116.401,lane:1,type:'dribble',pitch:40},{time:49.625,beat:119.101,lane:1,type:'shoot',pitch:59},{time:50.375,beat:120.901,lane:2,type:'dribble',pitch:63},
+      {time:51.125,beat:122.701,lane:2,type:'dribble',pitch:79},{time:51.688,beat:124.051,lane:0,type:'dribble',pitch:79},{time:52.25,beat:125.401,lane:2,type:'dribble',pitch:79},
+      {time:53.0,beat:127.201,lane:1,type:'shoot',pitch:64},{time:53.938,beat:129.451,lane:2,type:'dribble',pitch:79},{time:54.5,beat:130.801,lane:0,type:'dribble',pitch:61},
+      {time:55.25,beat:132.601,lane:0,type:'dribble',pitch:64},{time:56.188,beat:134.851,lane:2,type:'dribble',pitch:79},{time:56.75,beat:136.201,lane:1,type:'shoot',pitch:79},
+      {time:57.5,beat:138.001,lane:0,type:'dribble',pitch:64},{time:58.438,beat:140.251,lane:2,type:'dribble',pitch:79},{time:59.0,beat:141.601,lane:0,type:'dribble',pitch:61},
+      {time:59.75,beat:143.401,lane:0,type:'dribble',pitch:64},{time:60.688,beat:145.651,lane:1,type:'shoot',pitch:79},{time:61.25,beat:147.001,lane:2,type:'dribble',pitch:79},
+      {time:62.0,beat:148.801,lane:0,type:'dribble',pitch:64},{time:62.938,beat:151.051,lane:2,type:'dribble',pitch:79},{time:63.5,beat:152.401,lane:0,type:'dribble',pitch:61},
+      {time:64.25,beat:154.201,lane:1,type:'shoot',pitch:64},{time:65.188,beat:156.451,lane:2,type:'dribble',pitch:79},{time:65.75,beat:157.801,lane:2,type:'dribble',pitch:79},
+      {time:66.5,beat:159.601,lane:0,type:'dribble',pitch:64},{time:67.438,beat:161.851,lane:2,type:'dribble',pitch:79},{time:68.0,beat:163.201,lane:1,type:'shoot',pitch:61},
+      {time:68.75,beat:165.001,lane:0,type:'dribble',pitch:64},{time:69.688,beat:167.251,lane:2,type:'dribble',pitch:79},{time:70.25,beat:168.601,lane:2,type:'dribble',pitch:79},
+      {time:71.0,beat:170.401,lane:0,type:'dribble',pitch:64},{time:71.938,beat:172.651,lane:1,type:'shoot',pitch:79},{time:72.5,beat:174.001,lane:0,type:'dribble',pitch:61},
+      {time:73.25,beat:175.801,lane:1,type:'dribble',pitch:64},{time:74.188,beat:178.051,lane:2,type:'dribble',pitch:79},{time:74.75,beat:179.401,lane:2,type:'dribble',pitch:79},
+      {time:75.5,beat:181.201,lane:1,type:'shoot',pitch:64},{time:76.438,beat:183.451,lane:2,type:'dribble',pitch:79},{time:77.0,beat:184.801,lane:0,type:'dribble',pitch:61},
+      {time:77.75,beat:186.601,lane:0,type:'dribble',pitch:64},{time:78.688,beat:188.851,lane:2,type:'dribble',pitch:79},{time:79.25,beat:190.201,lane:1,type:'shoot',pitch:79},
+      {time:80.0,beat:192.001,lane:0,type:'dribble',pitch:64},{time:80.938,beat:194.251,lane:2,type:'dribble',pitch:79},{time:81.5,beat:195.601,lane:0,type:'dribble',pitch:61},
+      {time:82.25,beat:197.401,lane:0,type:'dribble',pitch:64},{time:83.188,beat:199.651,lane:1,type:'shoot',pitch:79},{time:83.75,beat:201.001,lane:2,type:'dribble',pitch:79},
+      {time:84.5,beat:202.801,lane:0,type:'dribble',pitch:64},{time:85.438,beat:205.051,lane:2,type:'dribble',pitch:79},{time:86.0,beat:206.401,lane:0,type:'dribble',pitch:61},
+      {time:86.75,beat:208.201,lane:1,type:'shoot',pitch:71}
     ]
   },
-
-  carmen_hard:{
-    id:'carmen_hard',
-    titleKey:'songCarmenTitle',
-    composerKey:'songCarmenComp',
-    descKey:'songCarmenDesc',
-    difficulty:'hard',
-    bpm:128,
-    starsThreshold:[11000,19000,25500],
+  partrium_hard:{
+    id:'partrium_hard',titleKey:'songPartriumTitle',composerKey:'songPartriumComp',descKey:'songPartriumDesc',
+    difficulty:'hard',bpm:120,durationSec:90,audioSrc:'assets/audio/partrium_90s.mp3',
+    starsThreshold:[11000,19500,25500],
     notes:[
-      {beat:4.0,lane:0,type:'dribble',pitch:67},{beat:4.5,lane:2,type:'dribble',pitch:69},
-      {beat:5.0,lane:1,type:'dribble',pitch:67},{beat:5.5,lane:0,type:'dribble',pitch:64},
-      {beat:6.0,lane:2,type:'dribble',pitch:64},{beat:6.5,lane:1,type:'dribble',pitch:62},
-      {beat:7.0,lane:1,type:'shoot',pitch:60},
-
-      {beat:8.0,lane:2,type:'dribble',pitch:64},{beat:8.5,lane:0,type:'dribble',pitch:67},
-      {beat:9.0,lane:1,type:'dribble',pitch:69},{beat:9.5,lane:2,type:'dribble',pitch:72},
-      {beat:10.0,lane:0,type:'dribble',pitch:71},{beat:10.5,lane:1,type:'dribble',pitch:69},
-      {beat:11.0,lane:2,type:'shoot',pitch:67},
-
-      {beat:12.0,lane:0,type:'dribble',pitch:67},{beat:12.5,lane:1,type:'dribble',pitch:69},
-      {beat:13.0,lane:2,type:'dribble',pitch:71},{beat:13.5,lane:0,type:'dribble',pitch:72},
-      {beat:14.0,lane:2,type:'dribble',pitch:74},{beat:14.5,lane:1,type:'dribble',pitch:76},
-      {beat:15.0,lane:1,type:'shoot',pitch:79},
-
-      {beat:16.0,lane:2,type:'dribble',pitch:76},{beat:16.5,lane:1,type:'dribble',pitch:74},
-      {beat:17.0,lane:0,type:'dribble',pitch:72},{beat:17.5,lane:2,type:'dribble',pitch:71},
-      {beat:18.0,lane:1,type:'dribble',pitch:69},{beat:18.5,lane:0,type:'dribble',pitch:67},
-      {beat:19.0,lane:2,type:'shoot',pitch:72},
-
-      {beat:20.0,lane:0,type:'dribble',pitch:67},{beat:20.5,lane:2,type:'dribble',pitch:72},
-      {beat:21.0,lane:1,type:'dribble',pitch:76},{beat:21.5,lane:0,type:'dribble',pitch:79},
-      {beat:22.0,lane:2,type:'dribble',pitch:76},{beat:22.5,lane:1,type:'dribble',pitch:74},
-      {beat:23.0,lane:1,type:'shoot',pitch:84}
+      {time:2.338,beat:4.676,lane:2,type:'dribble',pitch:77},{time:2.938,beat:5.876,lane:2,type:'dribble',pitch:79},{time:4.138,beat:8.276,lane:0,type:'dribble',pitch:81},
+      {time:4.738,beat:9.476,lane:2,type:'dribble',pitch:81},{time:5.338,beat:10.676,lane:2,type:'dribble',pitch:79},{time:5.938,beat:11.876,lane:1,type:'shoot',pitch:79},
+      {time:6.538,beat:13.076,lane:0,type:'dribble',pitch:74},{time:8.938,beat:17.876,lane:1,type:'dribble',pitch:74},{time:9.838,beat:19.676,lane:0,type:'dribble',pitch:72},
+      {time:10.738,beat:21.476,lane:0,type:'dribble',pitch:72},{time:11.338,beat:22.676,lane:1,type:'dribble',pitch:74},{time:11.938,beat:23.876,lane:1,type:'shoot',pitch:77},
+      {time:12.538,beat:25.076,lane:0,type:'dribble',pitch:69},{time:13.738,beat:27.476,lane:0,type:'dribble',pitch:69},{time:14.638,beat:29.276,lane:1,type:'dribble',pitch:67},
+      {time:15.538,beat:31.076,lane:2,type:'dribble',pitch:72},{time:16.138,beat:32.276,lane:1,type:'dribble',pitch:74},{time:17.338,beat:34.676,lane:1,type:'shoot',pitch:69},
+      {time:18.538,beat:37.076,lane:2,type:'dribble',pitch:74},{time:19.438,beat:38.876,lane:2,type:'dribble',pitch:76},{time:20.338,beat:40.676,lane:0,type:'dribble',pitch:72},
+      {time:20.938,beat:41.876,lane:1,type:'dribble',pitch:74},{time:21.538,beat:43.076,lane:2,type:'dribble',pitch:77},{time:22.138,beat:44.276,lane:1,type:'shoot',pitch:79},
+      {time:23.338,beat:46.676,lane:2,type:'dribble',pitch:81},{time:23.938,beat:47.876,lane:0,type:'dribble',pitch:81},{time:24.538,beat:49.076,lane:2,type:'dribble',pitch:79},
+      {time:25.138,beat:50.276,lane:2,type:'dribble',pitch:79},{time:25.738,beat:51.476,lane:0,type:'dribble',pitch:74},{time:28.138,beat:56.276,lane:1,type:'shoot',pitch:74},
+      {time:28.513,beat:57.026,lane:2,type:'dribble',pitch:77},{time:28.888,beat:57.776,lane:0,type:'dribble',pitch:72},{time:29.263,beat:58.526,lane:2,type:'dribble',pitch:76},
+      {time:29.638,beat:59.276,lane:0,type:'dribble',pitch:69},{time:30.138,beat:60.276,lane:0,type:'dribble',pitch:69},{time:30.513,beat:61.026,lane:1,type:'shoot',pitch:72},
+      {time:30.888,beat:61.776,lane:0,type:'dribble',pitch:72},{time:31.638,beat:63.276,lane:1,type:'dribble',pitch:72},{time:32.138,beat:64.276,lane:1,type:'dribble',pitch:74},
+      {time:32.513,beat:65.026,lane:2,type:'dribble',pitch:76},{time:32.888,beat:65.776,lane:2,type:'dribble',pitch:79},{time:33.263,beat:66.526,lane:1,type:'shoot',pitch:79},
+      {time:33.638,beat:67.276,lane:2,type:'dribble',pitch:79},{time:34.138,beat:68.276,lane:0,type:'dribble',pitch:81},{time:34.513,beat:69.026,lane:2,type:'dribble',pitch:81},
+      {time:34.888,beat:69.776,lane:0,type:'dribble',pitch:76},{time:36.138,beat:72.276,lane:1,type:'dribble',pitch:74},{time:36.513,beat:73.026,lane:1,type:'shoot',pitch:77},
+      {time:36.888,beat:73.776,lane:0,type:'dribble',pitch:72},{time:37.263,beat:74.526,lane:2,type:'dribble',pitch:76},{time:37.638,beat:75.276,lane:0,type:'dribble',pitch:69},
+      {time:38.138,beat:76.276,lane:0,type:'dribble',pitch:69},{time:38.513,beat:77.026,lane:1,type:'dribble',pitch:72},{time:38.888,beat:77.776,lane:1,type:'shoot',pitch:72},
+      {time:39.638,beat:79.276,lane:0,type:'dribble',pitch:72},{time:40.138,beat:80.276,lane:1,type:'dribble',pitch:74},{time:40.513,beat:81.026,lane:2,type:'dribble',pitch:76},
+      {time:40.888,beat:81.776,lane:2,type:'dribble',pitch:79},{time:41.263,beat:82.526,lane:0,type:'dribble',pitch:79},{time:41.638,beat:83.276,lane:1,type:'shoot',pitch:79},
+      {time:42.138,beat:84.276,lane:2,type:'dribble',pitch:81},{time:42.513,beat:85.026,lane:2,type:'dribble',pitch:81},{time:42.888,beat:85.776,lane:0,type:'dribble',pitch:76},
+      {time:44.138,beat:88.276,lane:1,type:'dribble',pitch:74},{time:44.513,beat:89.026,lane:2,type:'dribble',pitch:77},{time:44.888,beat:89.776,lane:1,type:'shoot',pitch:72},
+      {time:45.263,beat:90.526,lane:0,type:'dribble',pitch:52},{time:45.638,beat:91.276,lane:2,type:'dribble',pitch:62},{time:46.138,beat:92.276,lane:2,type:'dribble',pitch:69},
+      {time:46.513,beat:93.026,lane:0,type:'dribble',pitch:72},{time:46.888,beat:93.776,lane:0,type:'dribble',pitch:72},{time:47.513,beat:95.026,lane:1,type:'shoot',pitch:60},
+      {time:47.888,beat:95.776,lane:0,type:'dribble',pitch:60},{time:48.513,beat:97.026,lane:2,type:'dribble',pitch:76},{time:48.888,beat:97.776,lane:2,type:'dribble',pitch:79},
+      {time:49.263,beat:98.526,lane:0,type:'dribble',pitch:55},{time:49.638,beat:99.276,lane:2,type:'dribble',pitch:65},{time:50.138,beat:100.276,lane:1,type:'shoot',pitch:81},
+      {time:50.513,beat:101.026,lane:2,type:'dribble',pitch:81},{time:50.888,beat:101.776,lane:0,type:'dribble',pitch:76},{time:51.263,beat:102.526,lane:0,type:'dribble',pitch:67},
+      {time:51.638,beat:103.276,lane:1,type:'dribble',pitch:67},{time:52.013,beat:104.026,lane:0,type:'dribble',pitch:60},{time:54.138,beat:108.276,lane:1,type:'shoot',pitch:53},
+      {time:54.513,beat:109.026,lane:0,type:'dribble',pitch:48},{time:54.888,beat:109.776,lane:1,type:'dribble',pitch:50},{time:55.263,beat:110.526,lane:0,type:'dribble',pitch:50},
+      {time:55.638,beat:111.276,lane:0,type:'dribble',pitch:50},{time:56.138,beat:112.276,lane:1,type:'dribble',pitch:48},{time:56.513,beat:113.026,lane:1,type:'shoot',pitch:43},
+      {time:56.888,beat:113.776,lane:2,type:'dribble',pitch:57},{time:57.263,beat:114.526,lane:0,type:'dribble',pitch:57},{time:57.638,beat:115.276,lane:0,type:'dribble',pitch:50},
+      {time:58.138,beat:116.276,lane:1,type:'dribble',pitch:53},{time:58.513,beat:117.026,lane:0,type:'dribble',pitch:48},{time:58.888,beat:117.776,lane:1,type:'shoot',pitch:50},
+      {time:59.263,beat:118.526,lane:0,type:'dribble',pitch:50},{time:59.638,beat:119.276,lane:1,type:'dribble',pitch:50},{time:60.138,beat:120.276,lane:2,type:'dribble',pitch:74},
+      {time:60.513,beat:121.026,lane:0,type:'dribble',pitch:43},{time:60.888,beat:121.776,lane:2,type:'dribble',pitch:79},{time:61.263,beat:122.526,lane:1,type:'shoot',pitch:77},
+      {time:61.638,beat:123.276,lane:2,type:'dribble',pitch:76},{time:62.013,beat:124.026,lane:1,type:'dribble',pitch:74},{time:62.513,beat:125.026,lane:0,type:'dribble',pitch:48},
+      {time:62.888,beat:125.776,lane:0,type:'dribble',pitch:50},{time:63.263,beat:126.526,lane:1,type:'dribble',pitch:50},{time:63.638,beat:127.276,lane:1,type:'shoot',pitch:50},
+      {time:64.138,beat:128.276,lane:2,type:'dribble',pitch:74},{time:64.513,beat:129.026,lane:0,type:'dribble',pitch:43},{time:64.888,beat:129.776,lane:2,type:'dribble',pitch:79},
+      {time:65.263,beat:130.526,lane:2,type:'dribble',pitch:77},{time:65.638,beat:131.276,lane:0,type:'dribble',pitch:76},{time:66.013,beat:132.026,lane:1,type:'shoot',pitch:74},
+      {time:66.513,beat:133.026,lane:0,type:'dribble',pitch:48},{time:66.888,beat:133.776,lane:1,type:'dribble',pitch:50},{time:67.263,beat:134.526,lane:0,type:'dribble',pitch:50},
+      {time:67.638,beat:135.276,lane:0,type:'dribble',pitch:50},{time:68.138,beat:136.276,lane:2,type:'dribble',pitch:74},{time:68.531,beat:137.061,lane:1,type:'shoot',pitch:43},
+      {time:68.959,beat:137.918,lane:2,type:'dribble',pitch:79},{time:69.421,beat:138.843,lane:0,type:'dribble',pitch:77},{time:69.749,beat:139.499,lane:2,type:'dribble',pitch:79},
+      {time:70.093,beat:140.186,lane:0,type:'dribble',pitch:74},{time:70.631,beat:141.263,lane:1,type:'dribble',pitch:74},{time:74.0,beat:148.001,lane:1,type:'shoot',pitch:74},
+      {time:74.375,beat:148.751,lane:2,type:'dribble',pitch:77},{time:74.75,beat:149.501,lane:0,type:'dribble',pitch:72},{time:75.125,beat:150.251,lane:2,type:'dribble',pitch:76},
+      {time:75.5,beat:151.001,lane:0,type:'dribble',pitch:69},{time:76.0,beat:152.001,lane:0,type:'dribble',pitch:69},{time:76.375,beat:152.751,lane:1,type:'shoot',pitch:72},
+      {time:76.75,beat:153.501,lane:0,type:'dribble',pitch:72},{time:77.5,beat:155.001,lane:1,type:'dribble',pitch:72},{time:78.0,beat:156.001,lane:1,type:'dribble',pitch:74},
+      {time:78.375,beat:156.751,lane:2,type:'dribble',pitch:76},{time:78.75,beat:157.501,lane:2,type:'dribble',pitch:79},{time:79.125,beat:158.251,lane:1,type:'shoot',pitch:79},
+      {time:79.5,beat:159.001,lane:2,type:'dribble',pitch:79},{time:80.0,beat:160.001,lane:0,type:'dribble',pitch:81},{time:80.375,beat:160.751,lane:2,type:'dribble',pitch:81},
+      {time:80.75,beat:161.501,lane:0,type:'dribble',pitch:76},{time:82.0,beat:164.001,lane:1,type:'dribble',pitch:74},{time:82.375,beat:164.751,lane:1,type:'shoot',pitch:77},
+      {time:82.75,beat:165.501,lane:0,type:'dribble',pitch:72},{time:83.125,beat:166.251,lane:2,type:'dribble',pitch:76},{time:83.5,beat:167.001,lane:0,type:'dribble',pitch:69},
+      {time:84.0,beat:168.001,lane:0,type:'dribble',pitch:69},{time:84.375,beat:168.751,lane:1,type:'dribble',pitch:72},{time:84.75,beat:169.501,lane:1,type:'shoot',pitch:72},
+      {time:85.5,beat:171.001,lane:0,type:'dribble',pitch:72},{time:86.0,beat:172.001,lane:1,type:'dribble',pitch:74},{time:86.375,beat:172.751,lane:2,type:'dribble',pitch:76},
+      {time:86.75,beat:173.501,lane:2,type:'dribble',pitch:79},{time:87.125,beat:174.251,lane:1,type:'shoot',pitch:79}
     ]
   }
 };
 
-const RHYTHM_SONG_ORDER=['twinkle_easy','turkish_normal','carmen_hard'];
+const RHYTHM_SONG_ORDER=['fields_easy','jazz_normal','partrium_hard'];
 
 const rhythm={
   selectedDiff:'easy',
-  selectedSongId:'twinkle_easy',
-  song:RHYTHM_BEATMAPS.twinkle_easy,
+  selectedSongId:'fields_easy',
+  song:RHYTHM_BEATMAPS.fields_easy,
   elapsed:0,
   lastWholeBeat:-1,
   notes:[],
@@ -216,11 +262,15 @@ function openRhythmLobby(){
   scene='rhythm_lobby';time=0;paused=false;
   mode='rhythm';
   hideSubmitBar();
+  if(typeof RHYTHM_AUDIO!=='undefined'){
+    RHYTHM_AUDIO.stop();
+    RHYTHM_AUDIO.preload(RHYTHM_BEATMAPS[rhythm.selectedSongId]||RHYTHM_BEATMAPS.fields_easy);
+  }
   fetchGlobalLeaderboard('rhythm');
 }
 
 function startRhythmGame(songId){
-  const song=RHYTHM_BEATMAPS[songId||rhythm.selectedSongId]||RHYTHM_BEATMAPS.twinkle_easy;
+  const song=RHYTHM_BEATMAPS[songId||rhythm.selectedSongId]||RHYTHM_BEATMAPS.fields_easy;
   rhythm.selectedSongId=song.id;
   rhythm.selectedDiff=song.difficulty;
   rhythm.song=song;
@@ -262,7 +312,8 @@ function startRhythmGame(songId){
   let shootCount=0;
   rhythm.notes=song.notes.map((n,idx)=>{
     if(n.type==='shoot')shootCount++;
-    return {idx,beat:n.beat,time:n.beat*secPerBeat,lane:n.lane,type:n.type,pitch:n.pitch,hit:false,missed:false,tier:''};
+    const tSec=(typeof n.time==='number')?n.time:(n.beat*secPerBeat);
+    return {idx,beat:n.beat,time:tSec,lane:n.lane,type:n.type,pitch:n.pitch,hit:false,missed:false,tier:''};
   });
   rhythm.totalPhrases=shootCount;
 
@@ -270,7 +321,7 @@ function startRhythmGame(songId){
   paused=false;
   parts=[];pops=[];balls=[];
   BGM.reset();
-  if(typeof RHYTHM_BGM!=='undefined')RHYTHM_BGM.reset();
+  if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.play(song);
   hideSubmitBar();
   if(typeof ac==='function')ac();
   scene='rhythm_play';time=0;
@@ -359,6 +410,7 @@ function rhythmSpawnBall(made,fire,blocked=false){
 
 function rhythmHandleLane(lane){
   if(scene!=='rhythm_play'||paused||rhythm.finished)return;
+  if(typeof RHYTHM_AUDIO!=='undefined'&&!RHYTHM_AUDIO.isPlaying()&&rhythm.elapsed<(rhythm.song.durationSec||90)-0.5)RHYTHM_AUDIO.resume();
   rhythm.playerLane=lane;
   rhythm.keyFlash[lane]=0.26;
   rhythm.playerHopT=0.22;
@@ -408,6 +460,7 @@ function rhythmHandleLane(lane){
 
 function rhythmHandleShoot(){
   if(scene!=='rhythm_play'||paused||rhythm.finished)return;
+  if(typeof RHYTHM_AUDIO!=='undefined'&&!RHYTHM_AUDIO.isPlaying()&&rhythm.elapsed<(rhythm.song.durationSec||90)-0.5)RHYTHM_AUDIO.resume();
   rhythm.shootFlash=0.3;
   rhythm.playerShotT=0.36;
 
@@ -491,6 +544,7 @@ function rhythmHandleShoot(){
 function finishRhythmGame(){
   if(rhythm.finished)return;
   rhythm.finished=true;
+  if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.stop();
   rhythm.stars=computeRhythmStars(rhythm.song,rhythm.score);
   saveRhythmBest(rhythm.song.id,rhythm.score,rhythm.stars,rhythm.maxCombo);
 
@@ -517,15 +571,14 @@ function updateRhythm(dt){
   const diffCfg=RHYTHM_DIFFICULTIES[rhythm.selectedDiff]||RHYTHM_DIFFICULTIES.easy;
   rhythm.elapsed+=dt;
 
-  if(typeof RHYTHM_BGM!=='undefined'){
-    const bp=RHYTHM_BGM.tick(song,rhythm.elapsed,rhythm.fire);
-    if(bp>0)beatPulse=Math.max(beatPulse,bp);
-  }else{
-    const currentBeat=Math.floor((rhythm.elapsed*song.bpm)/60);
-    if(currentBeat>rhythm.lastWholeBeat&&currentBeat>=0){
-      rhythm.lastWholeBeat=currentBeat;
-      if(SFX&&SFX.playRhythmBeatTick)SFX.playRhythmBeatTick(currentBeat,rhythm.fire);
-    }
+  if(typeof RHYTHM_AUDIO!=='undefined'&&RHYTHM_AUDIO.isPlaying()){
+    const at=RHYTHM_AUDIO.currentTime();
+    if(at>0.05&&Math.abs(at-rhythm.elapsed)>0.045)rhythm.elapsed=at;
+  }
+  const currentBeat=Math.floor((rhythm.elapsed*song.bpm)/60);
+  if(currentBeat>rhythm.lastWholeBeat&&currentBeat>=0){
+    rhythm.lastWholeBeat=currentBeat;
+    beatPulse=Math.max(beatPulse,currentBeat%4===0?1:0.55);
   }
 
   const missThresholdSec=diffCfg.goodMs/1000;
@@ -590,8 +643,9 @@ function updateRhythm(dt){
     if(rhythm.popups[p].timer<=0)rhythm.popups.splice(p,1);
   }
 
+  const dur=song.durationSec||90;
   const lastNote=rhythm.notes[rhythm.notes.length-1];
-  if(lastNote&&rhythm.elapsed>lastNote.time+2.1)finishRhythmGame();
+  if(rhythm.elapsed>=dur||(lastNote&&rhythm.elapsed>Math.max(dur-0.2,lastNote.time+2.5)))finishRhythmGame();
 }
 
 function drawRhythmCat(x,y){
@@ -815,16 +869,18 @@ function drawRhythm(){
   txt('SCORE',24,t+13,10.5,'#5ff2ff',{align:'left',stroke:INK,sw:2.5});
   txt(String(rhythm.score),24,t+33,21,'#ffd23f',{align:'left',stroke:INK,sw:3.5});
 
+  const rem=Math.max(0,Math.ceil((rhythm.song.durationSec||90)-rhythm.elapsed));
+  const timeStr=`${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;
   if(viewMode==='ipad'){
-    const songPillW=210;
+    const songPillW=224;
     rr(L.cx-songPillW/2,t+8,songPillW,26,13);ctx.fillStyle='rgba(20,27,64,.88)';ctx.fill();
     ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
-    txt(`${T(rhythm.song.titleKey)} · ${rhythm.song.bpm} BPM`,L.cx,t+21,11,'#fff',{stroke:INK,sw:2.5});
+    txt(`${T(rhythm.song.titleKey)} · ${timeStr}`,L.cx,t+21,11,'#fff',{stroke:INK,sw:2.5});
   }else{
     const songPillW=Math.min(208,LW-178);
     rr(12,t+54,songPillW,24,12);ctx.fillStyle='rgba(20,27,64,.88)';ctx.fill();
     ctx.lineWidth=2;ctx.strokeStyle='#ffd23f';ctx.stroke();
-    txt(`${T(rhythm.song.titleKey)} · ${rhythm.song.bpm}`,12+songPillW/2,t+66,10,'#fff',{stroke:INK,sw:2.5});
+    txt(`${T(rhythm.song.titleKey)} · ${timeStr}`,12+songPillW/2,t+66,10,'#fff',{stroke:INK,sw:2.5});
   }
 
   skewPanel(LW-136,t,124,44,-10);
@@ -932,12 +988,16 @@ function drawRhythmLobby(){
 
     uiBtns.push({x:cx0,y,w:cw,h:cardH,act:()=>{
       SFX.tap();rhythm.selectedSongId=sid;rhythm.selectedDiff=song.difficulty;
+      if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.preload(song);
       if(SFX&&SFX.playPianoNote)SFX.playPianoNote(song.notes[0].pitch,0.3,0.4);
     }});
   });
 
   const botPad=viewMode==='ipad'?20:Math.max(76,56+L.safeB);
   const btnY=LH-botPad-52;
-  const selSong=RHYTHM_BEATMAPS[rhythm.selectedSongId]||RHYTHM_BEATMAPS.twinkle_easy;
-  button(cx0,btnY,cw,50,T('rhyPlayBtn',{title:T(selSong.titleKey)}),'','#ff6b2b',()=>startTransition(T('rhyTransGo'),()=>startRhythmGame(selSong.id)),{size:15.5,r:14,dark:'#c93c0e',border:'#ffd23f'});
+  const selSong=RHYTHM_BEATMAPS[rhythm.selectedSongId]||RHYTHM_BEATMAPS.fields_easy;
+  button(cx0,btnY,cw,50,T('rhyPlayBtn',{title:T(selSong.titleKey)}),'','#ff6b2b',()=>{
+    if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.unlock(selSong);
+    startTransition(T('rhyTransGo'),()=>startRhythmGame(selSong.id));
+  },{size:15.5,r:14,dark:'#c93c0e',border:'#ffd23f'});
 }

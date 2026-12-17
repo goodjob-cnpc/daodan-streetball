@@ -15,9 +15,15 @@ function ac(){
 
 if(typeof document!=='undefined'){
   document.addEventListener('visibilitychange',()=>{
-    if(!AC)return;
-    if(document.hidden){if(AC.state==='running')AC.suspend().catch(()=>{});}
-    else if(!muted&&AC.state==='suspended'){AC.resume().catch(()=>{});}
+    if(document.hidden){
+      if(AC&&AC.state==='running')AC.suspend().catch(()=>{});
+      if(typeof RHYTHM_AUDIO!=='undefined')RHYTHM_AUDIO.pause();
+    }else{
+      if(!muted&&AC&&AC.state==='suspended')AC.resume().catch(()=>{});
+      if(!muted&&typeof RHYTHM_AUDIO!=='undefined'&&typeof scene!=='undefined'&&scene==='rhythm_play'&&!paused){
+        RHYTHM_AUDIO.resume();
+      }
+    }
   });
 }
 
@@ -246,105 +252,88 @@ const SFX={
   }
 };
 
-// ================== 第四玩法：主流音游连贯曲目 BGM 编曲引擎 ==================
-const RHYTHM_TRACKS={
-  twinkle_easy:{
-    intro:[60,64,67,72, 60,64,67,64],
-    melody:{
-      // 4..31 拍完整《小星星》主旋律（按半拍 step=beat*2 编排）
-      8:60,10:60,12:67,14:67, 16:69,18:69,20:67,22:64,
-      24:65,26:65,28:64,30:64, 32:62,34:62,36:60,38:67,
-      40:67,42:67,44:65,46:65, 48:64,50:64,52:62,54:67,
-      56:67,58:67,60:65,62:65, 64:64,66:64,68:62,70:60
-    },
-    chords:[
-      {bass:130.81,chord:[261.63,329.63,392.00]}, // C
-      {bass:174.61,chord:[349.23,440.00,523.25]}, // F
-      {bass:196.00,chord:[293.66,392.00,493.88]}, // G
-      {bass:130.81,chord:[261.63,329.63,392.00]}  // C
-    ]
+// ================== 第四玩法：真实 CC0 钢琴 MP3 音轨播放器 ==================
+const RHYTHM_AUDIO={
+  cache:{},
+  active:null,
+  activeId:'',
+  shouldPlay:false,
+  _getEl(song){
+    if(!song||!song.audioSrc||typeof Audio==='undefined')return null;
+    let el=this.cache[song.id];
+    if(!el){
+      el=new Audio(song.audioSrc);
+      el.preload='auto';
+      el.loop=false;
+      el.volume=0.78;
+      this.cache[song.id]=el;
+    }
+    el.muted=!!muted;
+    return el;
   },
-  turkish_normal:{
-    intro:[69,72,76,72, 71,69,68,69],
-    melody:{
-      8:71,9:69,10:68,11:69,12:72,14:69,
-      16:74,17:72,18:71,19:72,20:76,22:72,
-      24:77,25:76,26:75,27:76,28:81,29:79,30:77,31:76,
-      32:76,33:78,34:79,35:76,36:81,38:79,
-      40:79,41:78,42:76,43:74,44:76,46:74,
-      48:72,49:74,50:76,51:79,52:81,54:76,55:72
-    },
-    chords:[
-      {bass:110.00,chord:[220.00,261.63,329.63]}, // Am
-      {bass:130.81,chord:[261.63,329.63,392.00]}, // C
-      {bass:146.83,chord:[293.66,349.23,440.00]}, // Dm
-      {bass:164.81,chord:[246.94,329.63,415.30]}  // E
-    ]
+  preload(song){
+    const el=this._getEl(song);
+    if(!el)return;
+    try{if(el.readyState===0)el.load();}catch(e){}
   },
-  carmen_hard:{
-    intro:[67,69,71,72, 74,72,69,67],
-    melody:{
-      8:67,9:69,10:67,11:64,12:64,13:62,14:60,15:64,
-      16:64,17:67,18:69,19:72,20:71,21:69,22:67,23:69,
-      24:67,25:69,26:71,27:72,28:74,29:76,30:79,31:76,
-      32:76,33:74,34:72,35:71,36:69,37:67,38:72,39:76,
-      40:67,41:72,42:76,43:79,44:76,45:74,46:84,48:79
-    },
-    chords:[
-      {bass:130.81,chord:[261.63,329.63,392.00]}, // C
-      {bass:146.83,chord:[293.66,349.23,440.00]}, // Dm
-      {bass:196.00,chord:[293.66,392.00,493.88]}, // G
-      {bass:130.81,chord:[261.63,329.63,392.00]}  // C
-    ]
-  }
-};
-
-const RHYTHM_BGM={
-  lastHalfBeat:-1,
-  reset(){this.lastHalfBeat=-1;},
-  tick(song,elapsed,fire){
-    if(!song)return 0;
-    const halfBeat=Math.floor((elapsed*song.bpm)/30);
-    if(halfBeat<=this.lastHalfBeat||halfBeat<0)return 0;
-    this.lastHalfBeat=halfBeat;
-    const tr=RHYTHM_TRACKS[song.id]||RHYTHM_TRACKS.twinkle_easy;
-    const stepLen=30/song.bpm;
-    const isDown=(halfBeat%2===0),barBeat=(halfBeat>>1)%4,barIdx=(halfBeat>>3)%tr.chords.length;
-    const chordObj=tr.chords[barIdx];
-    const mult=fire?1.05946:1; // 着火微升半音更燃
-
-    // 1. 动感鼓组与贝斯律动（全程不间断）
-    if(isDown&&(barBeat===0||barBeat===2)){
-      tone(fire?138:118,0.13,'sine',0.20,0,-82);
+  unlock(song){
+    const el=this._getEl(song);
+    if(!el)return;
+    try{
+      el.muted=true;
+      const p=el.play();
+      if(p&&typeof p.then==='function'){
+        p.then(()=>{
+          if(this.active!==el||!this.shouldPlay){el.pause();el.currentTime=0;}
+          el.muted=!!muted;
+        }).catch(()=>{el.muted=!!muted;});
+      }else{el.muted=!!muted;}
+    }catch(e){el.muted=!!muted;}
+  },
+  play(song){
+    this.stop();
+    const el=this._getEl(song);
+    this.active=el;
+    this.activeId=song?song.id:'';
+    this.shouldPlay=true;
+    if(!el)return;
+    try{
+      el.muted=!!muted;
+      el.currentTime=0;
+      const p=el.play();
+      if(p&&typeof p.catch==='function')p.catch(()=>{});
+    }catch(e){}
+  },
+  pause(){
+    this.shouldPlay=false;
+    if(this.active){try{this.active.pause();}catch(e){}}
+  },
+  resume(){
+    this.shouldPlay=true;
+    if(this.active){
+      try{
+        this.active.muted=!!muted;
+        const p=this.active.play();
+        if(p&&typeof p.catch==='function')p.catch(()=>{});
+      }catch(e){}
     }
-    if(isDown&&(barBeat===1||barBeat===3)){
-      noise(0.085,0.09,1900,0,'bandpass');
-      tone(205,0.055,'triangle',0.07,0,-55);
+  },
+  stop(){
+    this.shouldPlay=false;
+    if(this.active){
+      try{this.active.pause();this.active.currentTime=0;}catch(e){}
+      this.active=null;
     }
-    if(!isDown){
-      noise(0.032,0.032,7600,0,'highpass');
-    }
-    if(halfBeat%4===0){
-      funkBass(chordObj.bass*mult,stepLen*2.6,0);
-      epChord(chordObj.chord.map(f=>f*mult),stepLen*3.2,0,0.034);
-    }else if(halfBeat%4===2){
-      funkBass(chordObj.bass*1.5*mult,stepLen*1.4,0);
-    }
-
-    // 2. 连贯主旋律自动演奏（不需要玩家弹对才出歌）
-    let midi=null;
-    if(halfBeat<8){
-      midi=tr.intro[halfBeat];
-    }else{
-      const loopSpan=tr===RHYTHM_TRACKS.twinkle_easy?64:(tr===RHYTHM_TRACKS.turkish_normal?48:42);
-      const localStep=8+((halfBeat-8)%loopSpan);
-      midi=tr.melody[localStep]??tr.melody[halfBeat];
-    }
-    if(midi){
-      const adjMidi=fire?(midi+1):midi;
-      SFX.playPianoNote(adjMidi,stepLen*(isDown?1.75:1.1),0.32);
-    }
-    return isDown?(barBeat===0?1:0.55):0;
+    this.activeId='';
+  },
+  setMuted(m){
+    if(this.active){try{this.active.muted=!!m;}catch(e){}}
+  },
+  currentTime(){
+    return this.active?(Number(this.active.currentTime)||0):0;
+  },
+  isPlaying(){
+    return !!(this.active&&!this.active.paused&&!this.active.ended&&this.active.readyState>=2);
   }
 };
 function vib(ms){try{typeof navigator!=='undefined'&&navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
