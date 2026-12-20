@@ -17,8 +17,8 @@ const pick=arr=>arr[Math.random()*arr.length|0];
 const DURATION=60;
 const SHOOT_COOLDOWN=0.85;
 const STARS={easy:[40,85,130],challenge:[35,75,115]};
-const goodHalf=()=>mode==='easy'?0.24:0.22;
-const perfHalf=()=>mode==='easy'?0.11:0.095;
+const goodHalf=()=>(scene==='pk_duel'&&typeof pkDuelMeterZone==='function')?pkDuelMeterZone().goodHalf:(mode==='easy'?0.24:0.22);
+const perfHalf=()=>(scene==='pk_duel'&&typeof pkDuelMeterZone==='function')?pkDuelMeterZone().perfHalf:(mode==='easy'?0.11:0.095);
 const API_URL=(typeof location!=='undefined'&&location.hostname&&location.hostname.endsWith('netlify.app'))
   ?'/api/leaderboard'
   :'https://daodan-streetball-2026.netlify.app/api/leaderboard';

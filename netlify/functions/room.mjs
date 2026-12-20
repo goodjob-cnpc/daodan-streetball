@@ -59,8 +59,8 @@ export function resolveDuelRound(attLane, attTier, defLane, defTier, coinRoll = 
 }
 
 export function checkDuelWinner(s0, s1) {
-  if (s0 >= 5 && s0 - s1 >= 2) return 0;
-  if (s1 >= 5 && s1 - s0 >= 2) return 1;
+  if ((s0 >= 5 && s0 - s1 >= 2) || (s0 >= 9 && s0 > s1)) return 0;
+  if ((s1 >= 5 && s1 - s0 >= 2) || (s1 >= 9 && s1 > s0)) return 1;
   return -1;
 }
 
@@ -369,7 +369,7 @@ export default async (req) => {
     const round = Number(body.round);
     const lane = Number(body.lane);
     const tier = body.tier === "perfect" || body.tier === "good" || body.tier === "miss" ? body.tier : null;
-    if (matchId !== meta.matchId || !Number.isInteger(round) || round < 0 || round > 50 || ![0, 1, 2].includes(lane) || !tier) {
+    if (matchId !== meta.matchId || !Number.isInteger(round) || round < 0 || round > 200 || ![0, 1, 2].includes(lane) || !tier) {
       return Response.json({ ok: false, error: "invalid_pick" }, { status: 400, headers: CORS });
     }
     const key = `rooms/${code}/m${matchId}/duel_r${round}_p${player.slot}.json`;

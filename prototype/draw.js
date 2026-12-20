@@ -378,9 +378,9 @@ function drawMeter(){
   ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(px,m.y,pw,m.h*.32);
   ctx.fillStyle='#fff';ctx.fillRect(px,m.y,2,m.h);ctx.fillRect(px+pw-2,m.y,2,m.h);
   ctx.restore();
-  txt('GOOD',gx+(px-gx)/2,m.y+m.h/2+1,10.5,'#fff',{stroke:INK,sw:2.8});
-  txt('GOOD',px+pw+(gx+gw-(px+pw))/2,m.y+m.h/2+1,10.5,'#fff',{stroke:INK,sw:2.8});
-  txt('PERFECT',m.x+meter.target*m.w,m.y+m.h/2+1,11.5,'#fff',{stroke:'#8a3600',sw:3});
+  if(px-gx>=32)txt('GOOD',gx+(px-gx)/2,m.y+m.h/2+1,10,'#fff',{stroke:INK,sw:2.5});
+  if(gx+gw-(px+pw)>=32)txt('GOOD',px+pw+(gx+gw-(px+pw))/2,m.y+m.h/2+1,10,'#fff',{stroke:INK,sw:2.5});
+  txt('PERFECT',m.x+meter.target*m.w,m.y+m.h/2+1,pw<56?9.5:11.5,'#fff',{stroke:'#8a3600',sw:3});
   if(meter.flashT>0){
     const fx=m.x+meter.flashPos*m.w,a=clamp(meter.flashT/.28);
     const fc=meter.flashType==='perfect'?'#ffe600':(meter.flashType==='good'?'#00e5ff':'#ff4d6d');
@@ -1024,10 +1024,11 @@ function drawPkDuel(){
   ctx.lineWidth=2.5;ctx.strokeStyle='#5fc8ff';ctx.stroke();
   txt(T('pkYouScore',{s:myScore}),sbX+44,t+22,16.5,'#7fdcff',{stroke:INK,sw:3.5});
   const deuce=(myScore>=4||oppScore>=4);
+  const clutchOt=(d.round>=10||myScore>=8||oppScore>=8);
   const ringX=L.cx,ringY=t+22;
   const activeCount=(d.phase==='pick'||d.phase==='wait');
   const remSec=d.phase==='pick'?d.pickTimer:d.waitTimer;
-  const maxSec=d.phase==='pick'?DUEL_PICK_TIME:5.0;
+  const maxSec=d.phase==='pick'?pkDuelPressure(d.round).pickTime:5.0;
   const urgent=activeCount&&remSec<=2.0;
   circle(ringX,ringY,19);ctx.fillStyle='#192045';ctx.fill();ctx.lineWidth=2.5;
   ctx.strokeStyle=urgent?'#ff4d6d':(deuce?'#ff6b2b':'#ffd23f');ctx.stroke();
@@ -1038,10 +1039,12 @@ function drawPkDuel(){
   const ringLabel=activeCount?`${Math.ceil(remSec)}s`:'VS';
   txt(ringLabel,ringX,ringY,13,urgent?'#ff6b81':(d.phase==='wait'?'#56f0ff':(deuce?'#ff8a00':'#ffd23f')),{stroke:INK,sw:3});
   txt(T('pkOppScore',{s:oppScore}),sbX+sbW-46,t+22,15.5,'#ffd23f',{stroke:INK,sw:3.5});
+  const subLabel=clutchOt?T('pkClutchOt'):(deuce?T('pkDeuce'):T('pkDuelSub'));
+  const subColor=clutchOt?'#ff6b6b':(deuce?'#ff8a00':'#cde6ff');
   if(viewMode==='ipad'){
-    txt(deuce?T('pkDeuce'):T('pkDuelSub'),L.cx,t+56,11.5,deuce?'#ff8a00':'#cde6ff',{stroke:INK,sw:2.8});
+    txt(subLabel,L.cx,t+56,11.5,subColor,{stroke:INK,sw:2.8});
   }else{
-    txt(deuce?T('pkDeuce'):T('pkDuelSub'),14,t+66,11,deuce?'#ff8a00':'#cde6ff',{align:'left',stroke:INK,sw:2.8});
+    txt(subLabel,14,t+66,10.5,subColor,{align:'left',stroke:INK,sw:2.8});
   }
 
   const by=viewMode==='ipad'?t+70:t+86;

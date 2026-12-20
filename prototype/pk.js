@@ -9,6 +9,41 @@ const SPEED_DURATION=15;
 const SPEED_MAX_SHOTS=10;
 const SPEED_COOLDOWN=0.35;
 const DUEL_PICK_TIME=5.5;
+const DUEL_SUDDEN_DEATH=9;
+
+function pkDuelPressure(round){
+  const r=Math.max(0,Number(round)||0);
+  if(r<=5){
+    return {sweepDur:1.20,goodHalf:0.22,perfHalf:0.095,pickTime:5.5,revealDur:2.15,rim50Dur:2.85,fatigueMissGood:0,fatigueMissPerf:0,overtime:false};
+  }
+  if(r<=9){
+    const k=(r-5)/4;
+    return {
+      sweepDur:lerp(1.12,0.86,k),
+      goodHalf:lerp(0.20,0.145,k),
+      perfHalf:lerp(0.088,0.062,k),
+      pickTime:5.0,
+      revealDur:1.95,
+      rim50Dur:2.55,
+      fatigueMissGood:r>=8?0.15:0,
+      fatigueMissPerf:0,
+      overtime:false
+    };
+  }
+  const k=clamp((r-10)/8,0,1);
+  return {
+    sweepDur:lerp(0.78,0.48,k),
+    goodHalf:lerp(0.135,0.075,k),
+    perfHalf:lerp(0.058,0.034,k),
+    pickTime:4.2,
+    revealDur:1.65,
+    rim50Dur:2.15,
+    fatigueMissGood:lerp(0.32,0.65,k),
+    fatigueMissPerf:r>=12?lerp(0.12,0.35,clamp((r-12)/6,0,1)):0,
+    overtime:true
+  };
+}
+function pkDuelMeterZone(){return pkDuelPressure(pk.duel.round);}
 
 let pkPid='';
 try{
@@ -54,8 +89,8 @@ function resolveDuelRound(attLane,attTier,defLane,defTier,coinRoll=0.5){
 }
 
 function checkDuelWinner(s0,s1){
-  if(s0>=5&&s0-s1>=2)return 0;
-  if(s1>=5&&s1-s0>=2)return 1;
+  if((s0>=5&&s0-s1>=2)||(s0>=DUEL_SUDDEN_DEATH&&s0>s1))return 0;
+  if((s1>=5&&s1-s0>=2)||(s1>=DUEL_SUDDEN_DEATH&&s1>s0))return 1;
   return -1;
 }
 
@@ -143,6 +178,7 @@ const pk={
   meta:null,
   pollAcc:0,
   polling:false,
+  pollStartedAt:0,
   busy:false,
   toast:'',
   toastT:0,
@@ -164,7 +200,11 @@ const pk={
     resolvedFired:false,
     defJumpT:0,
     history:[],
-    aiPick:null
+    aiPick:null,
+    pickSynced:false,
+    pickSending:false,
+    pickRetryAcc:0,
+    waitStallT:0
   },
   speed:{
     phase:'intro',
@@ -217,10 +257,20 @@ async function pkApi(method,body,query=''){
   const opts=method==='GET'
     ?{method:'GET',cache:'no-store'}
     :{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
-  const res=await fetch(url,opts);
-  const data=await res.json();
-  if(!res.ok||!data.ok)throw new Error(data.error||('http_'+res.status));
-  return data;
+  let ctrl=null,tid=null;
+  if(typeof AbortController==='function'&&typeof setTimeout==='function'){
+    ctrl=new AbortController();
+    opts.signal=ctrl.signal;
+    tid=setTimeout(()=>{try{ctrl.abort();}catch(e){}},8000);
+  }
+  try{
+    const res=await fetch(url,opts);
+    const data=await res.json();
+    if(!res.ok||!data.ok)throw new Error(data.error||('http_'+res.status));
+    return data;
+  }finally{
+    if(tid!==null)clearTimeout(tid);
+  }
 }
 
 async function pkCreateRoom(){
@@ -298,7 +348,7 @@ function pkCopyWeChatInvite(){
 }
 
 function pkLeaveRoom(){
-  pk.roomCode='';pk.meta=null;pk.isAI=true;pk.matchId=0;pk.balls=[];pk.polling=false;
+  pk.roomCode='';pk.meta=null;pk.isAI=true;pk.matchId=0;pk.balls=[];pk.polling=false;pk.pollStartedAt=0;
 }
 
 async function pkStartOnlineMatch(overrideMode){
@@ -352,7 +402,8 @@ function pkEnterMatch(initialState){
     Object.assign(pk.duel,{
       phase:'intro',t:0,round:0,scores:[0,0],pickTimer:DUEL_PICK_TIME,waitTimer:5.0,
       myLocked:false,myChoice:null,oppLocked:false,oppChoice:null,
-      outcome:null,revealDur:2.2,resolvedFired:false,defJumpT:0,history:[],aiPick:null
+      outcome:null,revealDur:2.15,resolvedFired:false,defJumpT:0,history:[],aiPick:null,
+      pickSynced:false,pickSending:false,pickRetryAcc:0,waitStallT:0
     });
     if(initialState&&initialState.duel)pkApplyDuelState(initialState.duel);
     SFX.go();
@@ -379,59 +430,117 @@ function pkDuelIsMyOffense(){return (pk.duel.round%2)===pk.mySlot;}
 function pkGenAIDuelPick(){
   const lane=Math.random()*3|0;
   const r=Math.random();
-  const tier=r<0.26?'perfect':(r<0.82?'good':'miss');
+  const rnd=pk.duel.round||0;
+  let tier='miss';
+  if(rnd<6)tier=r<0.26?'perfect':(r<0.82?'good':'miss');
+  else if(rnd<10)tier=r<0.20?'perfect':(r<0.68?'good':'miss');
+  else if(rnd<14)tier=r<0.14?'perfect':(r<0.50?'good':'miss');
+  else tier=r<0.10?'perfect':(r<0.35?'good':'miss');
   return {lane,tier};
 }
 
 function pkStartDuelPick(){
   const d=pk.duel;
-  d.phase='pick';d.t=0;d.pickTimer=DUEL_PICK_TIME;d.waitTimer=5.0;
+  const pr=pkDuelPressure(d.round);
+  d.phase='pick';d.t=0;d.pickTimer=pr.pickTime;d.waitTimer=5.0;
   d.myLocked=false;d.myChoice=null;d.oppLocked=false;d.oppChoice=null;
   d.outcome=null;d.resolvedFired=false;d.defJumpT=0;
+  d.pickSynced=false;d.pickSending=false;d.pickRetryAcc=0;d.waitStallT=0;
   d.aiPick=pk.isAI?pkGenAIDuelPick():null;
   facing=1;hoopLane=1;hoopX=L.lanes[1];
   Object.assign(meter,{pos:0.08,dir:1,target:.5,pause:0,flashT:0,flashPos:.5,flashType:''});
 }
 
+function pkForceEndStalledDuel(){
+  const d=pk.duel;
+  const myScore=d.scores[pk.mySlot],oppScore=d.scores[1-pk.mySlot];
+  const res=myScore>oppScore?'win':(myScore<oppScore?'lose':'draw');
+  const reason=res==='win'?T('pkDuelWinReason',{my:myScore,opp:oppScore}):(res==='lose'?T('pkDuelLoseReason',{my:myScore,opp:oppScore}):T('pkEndDraw'));
+  pkEnterEnd(res,reason,myScore,oppScore);
+}
+
+function pkSendDuelPick(){
+  const d=pk.duel;
+  if(pk.isAI||!pk.roomCode||!d.myChoice||d.pickSynced||d.pickSending)return;
+  const reqRound=d.round,reqMatch=pk.matchId,c=d.myChoice;
+  d.pickSending=true;d.pickRetryAcc=0;
+  pkApi('POST',{
+    action:'duel_pick',code:pk.roomCode,pid:pkPid,matchId:reqMatch,
+    round:reqRound,lane:c.lane,tier:c.tier
+  }).then(data=>{
+    if(pk.matchId!==reqMatch||d.round!==reqRound)return;
+    d.pickSynced=true;
+    if(data&&data.state&&data.state.duel)pkApplyDuelState(data.state.duel);
+  }).catch(e=>{
+    if(pk.matchId!==reqMatch||d.round!==reqRound)return;
+    if(e&&e.message==='invalid_pick'&&d.round>=50){
+      d.pickSynced=true;
+      pkForceEndStalledDuel();
+    }
+  }).finally(()=>{
+    if(pk.matchId===reqMatch&&d.round===reqRound)d.pickSending=false;
+  });
+}
+
 function pkLockDuelChoice(autoTimeout=false){
   const d=pk.duel;
   if(d.phase!=='pick'||d.myLocked)return;
-  let tier='miss';
+  const pr=pkDuelPressure(d.round);
+  let tier='miss',fatigued=false;
   if(!autoTimeout){
     const dist=Math.abs(meter.pos-meter.target);
-    tier=dist<=perfHalf()?'perfect':(dist<=goodHalf()?'good':'miss');
+    tier=dist<=pr.perfHalf?'perfect':(dist<=pr.goodHalf?'good':'miss');
+    if(pkDuelIsMyOffense()){
+      if(tier==='good'&&pr.fatigueMissGood>0&&Math.random()<pr.fatigueMissGood){tier='miss';fatigued=true;}
+      else if(tier==='perfect'&&pr.fatigueMissPerf>0&&Math.random()<pr.fatigueMissPerf){tier='miss';fatigued=true;}
+    }
     meter.pause=0.28;meter.flashT=0.32;meter.flashPos=meter.pos;meter.flashType=tier;
-    SFX.lockIn();vib(10);
+    if(fatigued){SFX.rim();vib(14);}else{SFX.lockIn();vib(10);}
   }else{
     SFX.coolBlocked();
   }
   const choice={lane:facing,tier};
   d.myLocked=true;d.myChoice=choice;d.phase='wait';d.t=0;d.waitTimer=5.0;
-  const jt={perfect:[T('pkLockTier',{tier:'PERFECT'}),'#ffd23f'],good:[T('pkLockTier',{tier:'GOOD'}),'#5ff2ff'],miss:[T('pkLockTier',{tier:'MISS'}),'#ff6b6b']}[tier];
-  pop(jt[0],L.cx,L.base-48,{color:jt[1],size:20,life:.85,stroke:'#000'});
+  d.pickSynced=false;d.pickSending=false;d.pickRetryAcc=0;d.waitStallT=0;
+  if(fatigued){
+    pop(T('pkFatigueMiss'),L.cx,L.base-48,{color:'#ff8a00',size:20,life:.95,stroke:'#000'});
+  }else{
+    const jt={perfect:[T('pkLockTier',{tier:'PERFECT'}),'#ffd23f'],good:[T('pkLockTier',{tier:'GOOD'}),'#5ff2ff'],miss:[T('pkLockTier',{tier:'MISS'}),'#ff6b6b']}[tier];
+    pop(jt[0],L.cx,L.base-48,{color:jt[1],size:20,life:.85,stroke:'#000'});
+  }
 
   if(pk.isAI){
-    d.oppLocked=true;
+    d.oppLocked=true;d.pickSynced=true;
     return;
   }
-  pkApi('POST',{
-    action:'duel_pick',code:pk.roomCode,pid:pkPid,matchId:pk.matchId,
-    round:d.round,lane:choice.lane,tier:choice.tier
-  }).then(data=>{
-    if(data&&data.state&&data.state.duel)pkApplyDuelState(data.state.duel);
-  }).catch(()=>{});
+  pkSendDuelPick();
 }
 
 function pkApplyDuelState(ds){
   const d=pk.duel;
   if(!ds||!Array.isArray(ds.rounds))return;
   const rObj=ds.rounds.find(x=>x.round===d.round);
-  if(!rObj)return;
+  if(!rObj){
+    if(typeof ds.winnerSlot==='number'&&ds.winnerSlot!==-1){
+      if(Array.isArray(ds.scores))d.scores=[...ds.scores];
+      const myScore=d.scores[pk.mySlot],oppScore=d.scores[1-pk.mySlot];
+      const win=ds.winnerSlot===pk.mySlot;
+      pkEnterEnd(win?'win':'lose',win?T('pkDuelWinReason',{my:myScore,opp:oppScore}):T('pkDuelLoseReason',{my:myScore,opp:oppScore}),myScore,oppScore);
+      return;
+    }
+    if(typeof ds.currentRound==='number'&&ds.currentRound>d.round){
+      d.round=ds.currentRound;
+      if(Array.isArray(ds.scores))d.scores=[...ds.scores];
+      pkStartDuelPick();
+    }
+    return;
+  }
+  if(rObj.myLocked)d.pickSynced=true;
   if(rObj.resolved){
     const oppSlot=1-pk.mySlot;
     d.myChoice=rObj.picks[pk.mySlot];
     d.oppChoice=rObj.picks[oppSlot];
-    d.oppLocked=true;d.myLocked=true;
+    d.oppLocked=true;d.myLocked=true;d.pickSynced=true;
     if(rObj.autoTimeoutSlot>=0&&rObj.autoTimeoutSlot!==pk.mySlot){
       pop(T('pkOppTimeoutPop'),L.cx,L.base-68,{color:'#ff8a00',size:18,life:1.1,stroke:'#000'});
     }
@@ -446,10 +555,11 @@ function pkApplyDuelState(ds){
 
 function pkTriggerDuelReveal(outcome,nextScores){
   const d=pk.duel;
-  d.phase='reveal';d.t=0;d.outcome=outcome;d.resolvedFired=false;d.defJumpT=0;
+  const pr=pkDuelPressure(d.round);
+  d.phase='reveal';d.t=0;d.outcome=outcome;d.resolvedFired=false;d.defJumpT=0;d.waitStallT=0;
   d.nextScores=nextScores;
   const is50=(outcome.type==='rim50_in'||outcome.type==='rim50_out');
-  d.revealDur=is50?2.95:2.15;
+  d.revealDur=is50?pr.rim50Dur:pr.revealDur;
   SFX.clash();
   const isOff=pkDuelIsMyOffense();
   const attLane=isOff?d.myChoice.lane:d.oppChoice.lane;
@@ -627,8 +737,12 @@ function pkAction(){
 }
 
 function pkPollRoom(){
-  if(pk.isAI||!pk.roomCode||pk.polling)return;
-  pk.polling=true;
+  if(pk.isAI||!pk.roomCode)return;
+  if(pk.polling){
+    if(Date.now()-(pk.pollStartedAt||0)>9500)pk.polling=false;
+    else return;
+  }
+  pk.polling=true;pk.pollStartedAt=Date.now();
   pkApi('GET',null,`?code=${pk.roomCode}&pid=${pkPid}`).then(data=>{
     if(!data||!data.meta)return;
     pk.meta=data.meta;
@@ -643,7 +757,7 @@ function pkPollRoom(){
     }
     if(scene==='pk_duel'&&data.state&&data.state.duel)pkApplyDuelState(data.state.duel);
     if(scene==='pk_speed'&&data.state&&data.state.speed)pkApplySpeedState(data.state.speed);
-  }).catch(()=>{}).finally(()=>{pk.polling=false;});
+  }).catch(()=>{}).finally(()=>{pk.polling=false;pk.pollStartedAt=0;});
 }
 
 function updatePkBalls(dt){
@@ -719,7 +833,8 @@ function updatePk(dt){
   updatePkBalls(dt);
 
   if(!pk.isAI&&pk.roomCode){
-    const interval=scene==='pk_lobby'?1.0:(scene==='pk_duel'&&pk.duel.phase==='wait'?0.42:0.55);
+    if(pk.polling&&Date.now()-(pk.pollStartedAt||0)>9500)pk.polling=false;
+    const interval=scene==='pk_lobby'?1.1:(scene==='pk_duel'&&pk.duel.phase==='wait'?0.65:0.90);
     pk.pollAcc+=dt;
     if(pk.pollAcc>=interval){pk.pollAcc=0;pkPollRoom();}
   }
@@ -733,7 +848,8 @@ function updatePk(dt){
       if(meter.flashT>0)meter.flashT=Math.max(0,meter.flashT-dt);
       if(meter.pause>0)meter.pause=Math.max(0,meter.pause-dt);
       else{
-        meter.pos+=meter.dir*(dt/1.22);
+        const sweepDur=pkDuelPressure(d.round).sweepDur;
+        meter.pos+=meter.dir*(dt/sweepDur);
         if(meter.pos>=1){meter.pos=2-meter.pos;meter.dir=-1;}
         else if(meter.pos<=0){meter.pos=-meter.pos;meter.dir=1;}
       }
@@ -742,8 +858,29 @@ function updatePk(dt){
     }else if(d.phase==='wait'){
       d.waitTimer=Math.max(0,d.waitTimer-dt);
       if(pk.isAI&&d.t>=0.35)pkResolveDuelAI();
-      else if(!pk.isAI&&d.waitTimer<=0&&!pk.polling&&pk.pollAcc>=0.35){
-        pk.pollAcc=0;pkPollRoom();
+      else if(!pk.isAI){
+        if(!d.pickSynced&&!d.pickSending){
+          d.pickRetryAcc=(d.pickRetryAcc||0)+dt;
+          if(d.pickRetryAcc>=1.0)pkSendDuelPick();
+        }
+        if(d.waitTimer<=0){
+          d.waitStallT=(d.waitStallT||0)+dt;
+          if(d.waitStallT>=11.0){
+            d.waitStallT=0;
+            const isOff=pkDuelIsMyOffense();
+            d.oppChoice={lane:1,tier:'miss'};d.oppLocked=true;
+            const att=isOff?d.myChoice:d.oppChoice;
+            const def=isOff?d.oppChoice:d.myChoice;
+            const coin=hashCoin(pk.seed,pk.matchId,d.round);
+            const outcome=resolveDuelRound(att.lane,att.tier,def.lane,def.tier,coin);
+            const next=[...d.scores];
+            if(outcome.scored)next[isOff?pk.mySlot:(1-pk.mySlot)]+=1;
+            pop(T('pkOppTimeoutPop'),L.cx,L.base-68,{color:'#ff8a00',size:18,life:1.1,stroke:'#000'});
+            pkTriggerDuelReveal(outcome,next);
+          }else if(!pk.polling&&pk.pollAcc>=0.5){
+            pk.pollAcc=0;pkPollRoom();
+          }
+        }
       }
     }else if(d.phase==='reveal'){
       if(d.t>=0.15&&d.t<0.75)d.defJumpT=clamp((d.t-0.15)/0.38,0,1);
